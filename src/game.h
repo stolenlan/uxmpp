@@ -21,8 +21,12 @@
 
 #include "bot.h"
 
-int	handle_game_mbody(bot_ctx_t *bctx,
-		const char *from_nick,
-		const char *mbody);
+typedef struct {
+	char *players;
+} game_ctx_t;
+
+int	handle_game_mbody(const char *from_nick,
+		const char *mbody,
+		void *userdata);
 
 #endif

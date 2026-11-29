@@ -16,8 +16,8 @@ PREFIX?=/usr/local
 MANPREFIX?=/usr/local/man
 P_FORTUNE?=/usr/games/fortune
 
-CFLAGS+=$(DEBUG) -fstack-protector-strong -fdiagnostics-color -Wall -Wextra \
-	-std=c17 -fno-omit-frame-pointer \
+CFLAGS+=$(DEBUG) -fstack-protector-strong -fdiagnostics-color \
+	-Wall -Wextra -std=c17 -fno-omit-frame-pointer \
 	-Wpedantic -Wshadow -D_DEFAULT_SOURCE -I/usr/local/include
 LDFLAGS+=-L/usr/local/lib -lstrophe -lpthread
 

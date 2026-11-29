@@ -16,10 +16,9 @@ CC=cc
 
 PREFIX?=/usr/local
 MANPREFIX?=/usr/local/man
-DEBUG?=
 
 all:
-	@make -C src
+	@make DEBUG=$(DEBUG) -C src
 
 .PHONY: clean install lmemtest bmemtest
 clean:
@@ -47,8 +46,8 @@ lmemtest: clean
 
 bmemtest: clean
 	@make DEBUG="-g -D_UXMPP_DEBUG=1" -C src
-	MALLOC_OPTIONS=DCV ktrace -tu src/uxmpp \
+	MALLOC_OPTIONS=DCFGVS ktrace -tu src/uxmpp \
 		-t sinelabs@conference.xmpp.sinelabs.ca \
 		-zmn abott bot
-# 	kdump -u malloc -f ./ktrace.out
+	kdump -u malloc -f ./ktrace.out
 

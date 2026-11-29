@@ -697,7 +697,7 @@ cb_message_grpchat(bot_ctx_t *bctx, const char *from, const char *body) {
 		memset(buf, '\0', sizeof(buf));
 		size_t blen = strlen(body_buf);
 
-		handle_game_mbody(target_bot, from_nick, body);
+		handle_game_mbody(from_nick, body, (void *)target_bot);
 		
 		if (strncmp(body_buf, "test", blen) == 0 && blen == 4) {
 			snprintf(buf, sizeof(buf), "%s: %s",

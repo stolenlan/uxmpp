@@ -19,7 +19,7 @@
 
 #define VER_MAJ	       "0"
 #define VER_MIN	       "1"
-#define VER_PNT	       "4"
+#define VER_PNT	       "5"
 #define VERSION	       VER_MAJ "." VER_MIN "." VER_PNT
 
 #define OS_NAME        "Win98SE"

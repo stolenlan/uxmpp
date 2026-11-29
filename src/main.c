@@ -72,7 +72,7 @@ main(int argc, char *argv[])
 	memset(password,     '\0', REGSTR_MAX);
 	memset(rstanza,	     '\0', STANZA_MAX);
 	memset(target_jid,   '\0', REGSTR_MAX);
-	
+
 	while((c = getopt(argc, argv, "df:i:j:mn:o:p:r:t:u:vz")) != -1) {
 		switch (c) {
 		case 'd':

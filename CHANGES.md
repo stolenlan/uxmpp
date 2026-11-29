@@ -1,4 +1,11 @@
-## Changes
+# UXMPP Changes
+
+---
+
+Version 0.1.5
+
+- Version bump
+- Small changes to top-level Makefile l/bmemtest
 
 Version 0.1.4
 

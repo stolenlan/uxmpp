@@ -29,14 +29,13 @@
  * 
  */
 
-int handle_game_mbody(bot_ctx_t *bctx,
-	const char *from_nick,
-	const char *mbody) {
-
-	(void)bctx;
+int handle_game_mbody(const char *from_nick,
+	const char *mbody,
+	void *userdata) {
+	// Use userdata to determine which bot is handling the request
 	(void)from_nick;
 	(void)mbody;
-
+	(void)userdata;
 
 	return 0;
 }
