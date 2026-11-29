@@ -1,23 +1,40 @@
+/*
+ * Copyright (c) 2026 Tyler Anderson <achaean@sinelabs.ca>
+ *
+ * Permission to use, copy, modify, and distribute this software for any
+ * purpose with or without fee is hereby granted, provided that the above
+ * copyright notice and this permission notice appear in all copies.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+ * WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+ * MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ * ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+ * WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ * ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+ * OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+ */
+
 #ifndef _UXMPP_H
 #define _UXMPP_H 1
 
 #define VER_MAJ	       "0"
 #define VER_MIN	       "1"
-#define VER_PNT	       "3"
+#define VER_PNT	       "4"
 #define VERSION	       VER_MAJ "." VER_MIN "." VER_PNT
 
 #define OS_NAME        "Win98SE"
 #define OS_VERSION     "4.10.2222A"
 
-#define REGSTR_MAX	256
-#define STANZA_MAX	8192
+#define REGSTR_MAX     256
+#define STANZA_MAX     8192
 
 enum err_code_t {
 	RETURN_SUCCESS = 0,
 	FAIL_GENERIC,
 	FAIL_FIFO,
 	FAIL_FIFO_JID,
-	FAIL_FIFO_PATH
+	FAIL_FIFO_PATH,
+	FAIL_IQ_ERROR
 };
 
 #define USAGE_STR \

@@ -575,18 +575,23 @@ cb_message_grpchat_botcmd(bot_ctx_t *bctx, const char *cmd) {
 				"<iq type='get' to='%s'>"
 				"<query xmlns='jabber:iq:version'/></iq>", p);
 			char buf[2048];
-			memset(buf, '\0', sizeof(buf));
+			memset(buf, '\0', 2048);
+			snprintf(buf, 1024,
+				"query version of %s...", p);
+			send_muc_message(conn, buf, bctx);
+
+			memset(buf, '\0', 2048);
 
 			sendraw_ctx_t *rsctx = malloc(sizeof(sendraw_ctx_t));
 			rsctx->conn = conn;
 			rsctx->target = tgt;
 			rsctx->result = buf;
-			rsctx->result_max = sizeof(buf);
+			rsctx->result_max = 2048;
 			rsctx->ref = bctx;
 			/* This must be free'd */
 			send_id_rawiq_prepare(rsctx, cb_iq_version);
 		}	
-	} else if (strncmp(p, "fortune", strlen(p)) == 0) {
+	} else if (strncmp(p, "fortune", strlen("fortune")) == 0) {
 		int bufsz = 4096;
 		char buf[bufsz], bufout[bufsz];
 		memset(buf, '\0', bufsz);
@@ -601,14 +606,12 @@ cb_message_grpchat_botcmd(bot_ctx_t *bctx, const char *cmd) {
 		char buf[2048];
 		snprintf(buf, 2048, BOT_HELP_TMPL, VERSION, bctx->nick);
 		send_muc_message(conn, buf, bctx);
-	} else if (strncmp(p, "gtfo", strlen(p)) == 0) {
+	} else if (strncmp(p, "gtfo", 4) == 0 && strlen(p) == 4) {
 		if (bctx == bot_p[0])
 			stop_bots();
 		else
-			send_muc_message(conn, "This bot is a: "
-				"spawn == peasant "
-				"== no perms, for now...",
-				bctx);
+			send_muc_message(conn, "This bot is a "
+				"spawn, ignoring command.", bctx);
 	} else if (strncmp(p, "spawn", strlen("spawn")) == 0) {
 		if (bot_p[0] != bctx) {
 			send_muc_message(conn, "Spawn may not spawn more "

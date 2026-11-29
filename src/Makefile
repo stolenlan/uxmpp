@@ -64,12 +64,6 @@ install: all
 	install -D -m 0755 uxmpp $(DESTDIR)$(PREFIX)/bin/uxmpp
 	install -D -m 0644 uxmpp.1 $(DESTDIR)$(MANPREFIX)/man1/uxmpp.1
 
-.PHONY: test
-test:
-	make CFLAGS=-g
-	MALLOC_OPTIONS=DCV ktrace -tu ./uxmpp -dh xmpp.sinelabs.ca disco
-	kdump -u malloc -f ./ktrace.out
-
 .PHONY: clean
 clean:
 	rm -f $(CLEAN)

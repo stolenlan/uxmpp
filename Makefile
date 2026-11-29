@@ -21,7 +21,7 @@ DEBUG?=
 all:
 	@make -C src
 
-.PHONY: clean install lmemtest test
+.PHONY: clean install lmemtest bmemtest
 clean:
 	@make -C src $@
 	rm -f valgrind-*.log
@@ -36,7 +36,7 @@ install:
 		-C src $@
 
 lmemtest: clean
-	@make DEBUG="-g -DDEBUG" -C src
+	@make DEBUG="-g -D_UXMPP_DEBUG=1" -C src
 	valgrind --show-leak-kinds=all \
 		--leak-check=full \
 		--track-origins=yes \
@@ -44,20 +44,11 @@ lmemtest: clean
 		src/uxmpp \
 		-t sinelabs@conference.xmpp.sinelabs.ca \
 		-mdn abott bot
-# 	valgrind --show-leak-kinds=all \
-# 		--leak-check=full \
-# 		--track-origins=yes \
-# 		--log-file=valgrind-disco.log \
-# 		src/uxmpp \
-# 		-t conference.xmpp.sinelabs.ca \
-# 		disco
 
 bmemtest: clean
-	@make DEBUG="-g -DDEBUG" -C src
+	@make DEBUG="-g -D_UXMPP_DEBUG=1" -C src
 	MALLOC_OPTIONS=DCV ktrace -tu src/uxmpp \
 		-t sinelabs@conference.xmpp.sinelabs.ca \
-		-mn abott bot
+		-zmn abott bot
 # 	kdump -u malloc -f ./ktrace.out
 
-test:
-	@make -C src $@

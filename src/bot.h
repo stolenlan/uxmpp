@@ -30,12 +30,27 @@
 #define BOT_HELP_TMPL \
 "```\n"\
 "uxmpp-%s:bot\n"\
-"Utilities For XMPP: in-band bot help\n\n"\
+"Utilities For XMPP: in-band bot help\n"\
+"\n"\
 "Commands (prefixed with `!%s'):\n"\
-"help             Show this help\n"\
-"disco    <jid>   Perform disco#info on <jid>\n"\
-"version  <jid>   Get version information for <jid>\n"\
-"fortune          Display a classic fortune\n"\
+"help\n"\
+"  Show this help\n"\
+"\n"\
+"disco <jid>\n"\
+"  Perform host discovery (disco#info) on <jid>\n"\
+"\n"\
+"fortune\n"\
+"  Display a classic fortune\n"\
+"\n"\
+"gtfo\n"\
+"  Immedately exit MUC(s), and disconnect.\n"\
+"\n"\
+"spawn <muc_jid> <nick> <mode>\n"\
+"  Spawn a new bot instance, connecting to muc_jid with nick, and\n"\
+"  mode: '0', or '1', custom and default respectively.\n"\
+"\n"\
+"version <jid>\n"\
+"  Get version information for <jid>\n"\
 "```"
 
 #define BOT_DWELL_SECS 5

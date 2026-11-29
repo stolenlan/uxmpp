@@ -13,6 +13,7 @@
  * ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
  * OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
  */
+
 #ifndef _RAWSEND_H
 #define _RAWSEND_H 1
 
@@ -24,6 +25,7 @@ typedef struct {
 	char *result;
 	int result_max;
 	void *ref;
+	int status;
 } sendraw_ctx_t;
 
 /* Send a raw iq stanza, using an id_handler - Use only if id */

@@ -106,7 +106,6 @@ on_connect(xmpp_conn_t * const conn,
 				"failed.\n", xmpp_conn_get_jid(conn));
 		xmpp_stop(ctx);
 	}
-
 }
 
 int

@@ -25,14 +25,14 @@
 static int
 cb_iq_query(xmpp_conn_t *conn, xmpp_stanza_t *stanza, void *userdata) {
 
-	xmpp_ctx_t *ctx = xmpp_conn_get_context(conn);
+	// xmpp_ctx_t *ctx = xmpp_conn_get_context(conn);
 	const char *type = xmpp_stanza_get_type(stanza);
 	(void)conn; /* Silence compiler! */
 	sendraw_ctx_t *rsctx = (sendraw_ctx_t *)userdata;
 
 	if (type != NULL && strcmp(type, "error") == 0) {
 		fprintf(stderr, "Server returned an IQ error.\n");
-		xmpp_stop(ctx);
+		xmpp_disconnect(conn);
 		return 0;
 	}
 
@@ -43,10 +43,12 @@ cb_iq_query(xmpp_conn_t *conn, xmpp_stanza_t *stanza, void *userdata) {
 		return 0;
 	}
 
-	if (rsctx->result_max && rsctx->result)
+	if (rsctx->result_max && rsctx->result) {
 		snprintf(rsctx->result, rsctx->result_max, "%s", buf);
-	else
+		rsctx->status = 0;
+	} else {
 		printf("%s\n", buf);
+	}
 
 	free(buf);
 	xmpp_disconnect(conn);
@@ -144,6 +146,7 @@ send_rawiq_id(const char *jid,
 	rsctx.target = target;
 	rsctx.result = result;
 	rsctx.result_max = result_max;
+	rsctx.status = FAIL_GENERIC;
 
 	xmpp_conn_set_jid(conn, jid);
 	xmpp_conn_set_pass(conn, password);
@@ -157,5 +160,5 @@ send_rawiq_id(const char *jid,
 	xmpp_ctx_free(ctx);
 	xmpp_shutdown();
 
-	return 0;
+	return rsctx.status;
 }
