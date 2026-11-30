@@ -42,6 +42,7 @@ lmemtest: clean
 		--log-file=valgrind-bot.log \
 		src/uxmpp \
 		-t sinelabs@conference.xmpp.sinelabs.ca \
+		-f ${HOME}/xmpp \
 		-mdn abott bot
 
 bmemtest: clean

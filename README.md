@@ -11,12 +11,12 @@
 
 ## Description
 
-This project consists (or rather will consist) of a set of tools for,
-testing, configuring, troubleshooting, and generally using XMPP services
-in a way that fits with other basic tools found on a given POSIX system.
-FIFOs corresponding to various services, protocols, and features may
-optionally be created to simplify the process of working with and testing
-new implementations using other standard \*NIX tools.
+This project consists of a suite of tools intended to test, configure,
+troubleshoot, and generally use XMPP services in a way that is familiar
+for those working on an given POSIX system. FIFOs corresponding to various
+services, protocols, and features may optionally be created to simplify
+the process of working with and testing new implementations using other
+standard \*NIX tools.
 
 The original motivation for this project was to investigate, and ideally
 implement an effective independent/sovereign XMPP spam mitigation system
@@ -28,8 +28,8 @@ Apart from the overall direction, the following general goals apply:
 
 - **Code is clear, easy to reason about, and maintain.**
 - Utilities and functions should be applicable to general use cases.
-- Learn, test, and contribute to the wider XMPP protocol.
-- Provide feature tests and reference implementations for various XEPs
+- Contribute to the wider XMPP protocol through feature tests and
+reference implementations for various XEPs.
 
 ## Building and Installation
 
@@ -74,8 +74,8 @@ $ ./configure && \
 > AI has not been used in the production of this software.
 
 A tool like many others, I could say a great deal regarding AI and it's
-implications, but that's not needed. I'm not judging anyone for the
+implications, instead I would like to say: I'm not judging anyone for the
 responsible use of generative AI, rather simply:
 this is not the place for it.
 
-[Don't be a Meat Proxy](https://meatproxy.me "Hilarious, and accurate.").
+see: [Don't be a Meat Proxy](https://meatproxy.me "Hilarious, and accurate.").

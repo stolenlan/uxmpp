@@ -57,13 +57,44 @@ checkurl(const char *hostname) {
 
 void
 dbgout(const char *fmt, ...) {
-    if (!f_debug)
-    	return;
+	if (!f_debug)
+		return;
 
-    va_list ap;
-    va_start(ap, fmt);
-    vfprintf(stderr, fmt, ap);
-    va_end(ap);
+	va_list ap;
+	va_start(ap, fmt);
+	vfprintf(stderr, fmt, ap);
+	va_end(ap);
+}
+
+int
+filter_ascii(char *dst, const char *src, size_t len) {
+	char c;
+	size_t i;
+	const char *p = src;
+	/* Strip all non-printables */
+	for (i = 0; (c = *p) && i < len; p++)
+		if ((c > 0x1f && c < 0x7e) || (c > 0x08 && c < 0x0d))
+			dst[i++] = c;
+
+	return i;
+}
+
+int
+filter_ascii_inplace(char *string, size_t len) {
+	char c, buf[len];
+	size_t i;
+	const char *p = string;
+	memset(buf, '\0', len);
+
+	/* Strip all non-printables */
+	for (i = 0; (c = *p) && i < len; p++)
+		if ((c > 0x1f && c < 0x7e) || (c > 0x08 && c < 0x0d))
+			buf[i++] = c;
+	buf[i] = '\0';
+
+	strncpy(string, buf, len);
+
+	return i;
 }
 
 int

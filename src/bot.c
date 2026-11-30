@@ -37,6 +37,8 @@
 /* Running bots */
 static bot_ctx_t *bot_p[MAX_N_BOTS] = {0};
 
+static void cb_message_grpchat_botcmd(bot_ctx_t *bctx, const char *cmd);
+
 static int
 send_muc_message(xmpp_conn_t *const conn,
 	const char *text,
@@ -170,16 +172,22 @@ th_watch_fifo(void *userdata) {
 	if( (buf_br = read(fd, buf, 4095)) > 0) {
 		if (f_debug)
 			fprintf(stderr,"RX: %s\n",bctx->in_fifo);
-		send_muc_message(bctx->conn, buf, userdata);
+
+		if (bctx->quit)
+			dbgout("FIFO: %s: %s\n", bctx->in_fifo, buf);
+		else
+			send_muc_message(bctx->conn, buf, userdata);
 	} else {
 		fprintf(stderr, "Error reading %s\n", bctx->in_fifo);
 	}
 
 	close(fd);
 	bctx->in_thread = 0;
-	if (pthread_create(&bctx->in_thread,
-		NULL, th_watch_fifo, userdata) == 0)
-		pthread_detach(bctx->in_thread);
+
+	if (bctx->quit == 0)
+		if (pthread_create(&bctx->in_thread,
+			NULL, th_watch_fifo, userdata) == 0)
+			pthread_detach(bctx->in_thread);
 
 	return NULL;
 }
@@ -201,11 +209,19 @@ th_watch_cmd_fifo(void *userdata) {
 	memset(buf, '\0', 4096);
 	ssize_t buf_br;
 	if( (buf_br = read(fd, buf, 4095)) > 0) {
-		dbgout("Received: %s from %s\n", buf, bctx->cmd_fifo);
-		if (strncmp("quit\n", buf, strlen(buf)) == 0) {
-			close(fd);
-			xmpp_disconnect(bctx->conn);
-			return NULL;
+		if (bctx->quit) {
+			dbgout("FIFO: %s: %s\n", bctx->cmd_fifo, buf);
+		} else {
+			dbgout("Received: %s from %s\n", buf, bctx->cmd_fifo);
+			if (strncmp("quit\n", buf, strlen(buf)) == 0) {
+				stop_bots(); /* sets ->quit to 1 */
+			} else {
+				for (char *p = buf; *p; p++)
+					if (*p == '\n')
+						*p = '\0';
+				cb_message_grpchat_botcmd(bctx, buf);
+// static void cb_message_grpchat_botcmd(bot_ctx_t *bctx, const char *cmd);
+			}
 		}
 	} else {
 		fprintf(stderr, "Error reading %s\n", bctx->in_fifo);
@@ -213,9 +229,11 @@ th_watch_cmd_fifo(void *userdata) {
 
 	close(fd);
 	bctx->cmd_thread = 0;
-	if (pthread_create(&bctx->cmd_thread,
-		NULL, th_watch_cmd_fifo, userdata) == 0)
-		pthread_detach(bctx->cmd_thread);
+
+	if (bctx->quit == 0)
+		if (pthread_create(&bctx->cmd_thread,
+			NULL, th_watch_cmd_fifo, userdata) == 0)
+			pthread_detach(bctx->cmd_thread);
 
 	return NULL;
 }
@@ -532,10 +550,14 @@ static void
 cb_message_grpchat_botcmd(bot_ctx_t *bctx, const char *cmd) {
 	xmpp_conn_t *conn = bctx->conn;
 
+	char cmd_buf[BOT_CMD_MAX];
+	strncpy(cmd_buf, cmd, BOT_CMD_MAX);
+	filter_ascii_inplace(cmd_buf, BOT_CMD_MAX);
+
 	const char *p;
 
 	/* Trim leading whitespace */
-	for (p = cmd; *p && isspace(*p); p++);
+	for (p = cmd_buf; *p && isspace(*p); p++);
 
 	if (strncmp(p, "disco", strlen("disco")) == 0) {
 		/* p Will become the pointer to start of JID */
@@ -683,10 +705,12 @@ cb_message_grpchat(bot_ctx_t *bctx, const char *from, const char *body) {
 		|| time(NULL)-target_bot->ts_start < BOT_DWELL_SECS)
 		return;
 
-	char body_buf[1024];
-	memset(body_buf, '\0', 1024);
-	for (size_t i = 0; i < strlen(body) && i < 1023; i++)
+	char body_buf[BOT_CMD_MAX];
+	memset(body_buf, '\0', BOT_CMD_MAX);
+	for (size_t i = 0; i < strlen(body) && i < BOT_CMD_MAX-1; i++)
 		body_buf[i] = tolower(body[i]);
+
+	filter_ascii_inplace(body_buf, BOT_CMD_MAX);
 
 	memset(keybuf, '\0', REGSTR_MAX);
 	snprintf(keybuf, REGSTR_MAX, "!%s ", target_bot->nick);
@@ -913,11 +937,45 @@ mk_fifos(bot_ctx_t *bctx) {
 	return RETURN_SUCCESS;
 }
 
+static void
+unblock_fifos(bot_ctx_t *bctx) {
+	int fd = -1;
+	ssize_t bw = 0;
+
+	/* Write some data to the fifos */
+	if (!strlen(bctx->in_fifo))
+		return;
+
+	fd = open(bctx->in_fifo, O_WRONLY);
+	if (fd > -1) {
+		bw = write(fd, "__QUIT__", 8);
+		close(fd);
+	}
+
+	if (bw != 8)
+		fprintf(stderr, "ERROR writing to FIFO: %s\n", bctx->in_fifo);
+
+	if (bctx != bot_p[0] || !strlen(bctx->cmd_fifo))
+		return;
+
+	bw = 0;
+	fd = open(bctx->cmd_fifo, O_WRONLY);
+	if (fd > -1) {
+		bw = write(fd, "__QUIT__", 8);
+		close(fd);
+	}
+
+	if (bw != 8)
+		fprintf(stderr, "ERROR writing to FIFO: %s\n", bctx->cmd_fifo);
+
+}
+
 static int
 del_fifos(bot_ctx_t *bctx) {
+
 	if (strlen(bctx->in_fifo))
 		unlink(bctx->in_fifo);
-	if (strlen(bctx->cmd_fifo))
+	if (strlen(bctx->cmd_fifo) && bctx == bot_p[0])
 		unlink(bctx->cmd_fifo);
 
 	return 1;
@@ -1137,6 +1195,8 @@ stop_bot(bot_ctx_t *bctx) {
 	xmpp_ctx_t *ctx = bctx->ctx;
 	xmpp_conn_t *conn = bctx->conn;
 
+	unblock_fifos(bctx);
+
 	xmpp_stanza_t *presence = xmpp_presence_new(ctx);
 	xmpp_stanza_set_id(presence, bctx->jid);
 	xmpp_stanza_set_type(presence, "unavailable");
@@ -1150,6 +1210,7 @@ stop_bot(bot_ctx_t *bctx) {
 	for (i = MAX_N_BOTS-1; i >= 0 && bctx != bot_p[i]; i--);
 
 	if (i > 0) {
+		del_fifos(bctx);
 		bot_ctx_free(bctx);
 		bot_p[i] = NULL;
 	}

@@ -107,6 +107,7 @@ get_fortune(char *fortune_out, int max) {
 	waitpid(pid, &status, 0);
 
 	snprintf(fortune_out, max, "%s", buf);
+	filter_ascii_inplace(fortune_out, max);
 	
 	return status;
 }

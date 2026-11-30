@@ -1,11 +1,22 @@
 # UXMPP Changes
 
+Version 0.1.6
+
+- Harden input/output handling.  For now, strip non-printable ASCII.
+- Update get_fortune to filter_ascii_inplace the resulting output.
+- Filter all input to bot/cmd processing using filter_ascii_inplace
+- Add unblock_fifo function to be called during bot shutdown (if FIFOs are
+  being read by the applicable threads), to give the program time to
+  cleanup & free the applicable memory.
+
 ---
 
 Version 0.1.5
 
 - Version bump
 - Small changes to top-level Makefile l/bmemtest
+
+---
 
 Version 0.1.4
 
@@ -17,6 +28,7 @@ Version 0.1.4
 - Move changelog from README.md to CHANGES.md
 - Clean up in-band bot help.
 
+---
 
 Version 0.1.3
 
@@ -30,6 +42,7 @@ Version 0.1.3
 - Update bot.c, give up and use malloc when allocating strings for fifos
   and other bot metadata.
 
+---
 
 Version 0.1.2
 
@@ -38,6 +51,7 @@ Version 0.1.2
 - The operators MUC is not required for this bot, but I'm very curious
   what is going on there... I could ask, but where's the fun in that?
 
+---
 
 Version 0.1.1
 
@@ -46,6 +60,7 @@ Version 0.1.1
 - Still cannot connect to the operators MUC. Not sure what protocol
   support is required.
 
+---
 
 Version 0.1.0
 
@@ -54,6 +69,7 @@ Version 0.1.0
   happen...
 - Tidy up some snprintf statements for clarity.
 
+---
 
 Version 0.0.13
 
@@ -66,6 +82,7 @@ Version 0.0.13
 - Add lmemtest and bmemtest for memory testing on Linux, and BSD
   respectively.
 
+---
 
 Version 0.0.12
 
@@ -76,6 +93,7 @@ Version 0.0.12
   uses a pipe to communicate with the running program, as a result
   valgrind will report memory errors caused by itself.
 
+---
 
 Version 0.0.11
 
@@ -83,6 +101,7 @@ Version 0.0.11
   in-band bot interface.
 - Updated sendraw.c/h
 
+---
 
 Version 0.0.10
 
@@ -94,12 +113,14 @@ Version 0.0.10
 - Remove `/bin/sh` from the unveil call, popen() is not being used to call
   fortune any longer.
 
+---
 
 Version 0.0.9
 
 - Move/Update the README --> README.md for the GitHubs.
 - Version Bump before starting on the spambot
 
+---
 
 Version 0.0.8
 
@@ -109,6 +130,7 @@ Version 0.0.8
   home page on sinelabs.ca, the node attribute corresponds to the
   github project page.
 
+---
 
 Version 0.0.7
 
@@ -118,6 +140,7 @@ Version 0.0.7
 - Many small changes, bot is now functional, and can perform a couple of
   useful tasks.
 
+---
 
 Version 0.0.6
 
@@ -129,6 +152,7 @@ Version 0.0.6
 - Reinstate support to automatically generate applicable FIFOs when only
   the -f option is provided.
 
+---
 
 Version 0.0.5
 
@@ -138,6 +162,7 @@ Version 0.0.5
 - Added xmpp ping support (basic)
 - Updated bot.c to support xmpp ping, version, and disco.
 
+---
 
 Version 0.0.2
 
@@ -145,6 +170,7 @@ Version 0.0.2
   and can be used to interact with a given MUC.
 - Many other small changes.
 
+---
 
 Version 0.0.1 - Initial Commit
 

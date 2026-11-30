@@ -54,6 +54,7 @@
 "```"
 
 #define BOT_DWELL_SECS 5
+#define BOT_CMD_MAX 1024
 #define MAX_N_BOTS 256
 #define SPAWN_CFG_MAX 1024
 
