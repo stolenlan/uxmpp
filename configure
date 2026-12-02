@@ -2,16 +2,35 @@
 
 PREFIX=
 MANPREFIX=
-COLW=26
+CC=
 
+COLW=26
 
 configErr() {
 	echo "Configuration FAILED: ${1}"
 	exit 1
 }
 
+checkProgram() {
+	PGRAM=${1}
+	echo -n "Checking for ${PGRAM}... "
+	${PGRAM} -v 2> /dev/null
+	RETVAL=$?
+
+	if [ $RETVAL -eq 0 ]; then
+		echo "Found"
+		return 0
+	fi
+
+	echo "NOT FOUND"
+
+	return 1
+}
+
+
 printUsage() {
-	echo "Usage: $(basename ${0}) [-p <install_prefix>] [-m <manprefix>]"
+	echo -n "Usage: $(basename ${0}) [-p <install_prefix>] "
+	echo "[-m <manprefix>] [ -c <compiler ]"
 }
 
 printHelp() {
@@ -46,11 +65,14 @@ findProg() {
 	}
 }
 
-while getopts "hp:m:" NAME; do
+while getopts "hc:p:m:" NAME; do
 	case "$NAME" in
 		'h')
 			printHelp
 			exit 0
+		;;
+		'c')
+			CC="$OPTARG"
 		;;
 		'p')
 			PREFIX="$OPTARG"
@@ -103,6 +125,20 @@ if [ "$MANPREFIX" ]; then
 	Makefile
 	echo "Install Man Prefix: $MANPREFIX"
 fi
+
+if [ ! "${CC}" ]; then
+	checkProgram clang && CC=clang || {
+		checkProgram gcc &&
+		CC=gcc || {
+			configErr "**ERROR** missing compiler"
+			exit 1
+		}
+	}
+else
+	echo "Blindly CC: ${CC}!"
+fi
+
+sed -i -E "s/^CC=.*$/CC\=${CC}/g" Makefile
 
 findProg fortune P_FORTUNE
 

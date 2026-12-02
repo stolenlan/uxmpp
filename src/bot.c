@@ -28,7 +28,8 @@
 
 #include "util.h"
 #include "uxmpp.h"
-#include "xep-0115-ver.h"
+#include "xep-0115.h"
+// #include "xep-0115-ver.h"
 #include "game.h"
 #include "disco.h"
 #include "sendraw.h"
@@ -308,7 +309,11 @@ cb_heartbeat(xmpp_conn_t *const conn, void *userdata) {
 
 static char *
 cb_iq_time(void) {
-	static char xmpp_time[1024] = {0};
+	char *xmpp_time = malloc(1024);
+	if (!xmpp_time)
+		return NULL;
+
+	memset(xmpp_time, '\0', 1024);
 
 	time_t ct = time(NULL);
 	struct tm *lt_tm = localtime(&ct);
@@ -384,8 +389,8 @@ static int
 cb_iq(xmpp_conn_t *const conn,
       xmpp_stanza_t *const stanza, 
       void *const userdata) {
-	char buf[2048];
-	memset(buf, '\0', 2048);
+	char *buf = NULL;
+	const int bufsz = 4096;
 
 	(void)conn;
 	(void)stanza;
@@ -399,6 +404,13 @@ cb_iq(xmpp_conn_t *const conn,
 
 	if (!id || !from)
 		return 1;
+
+	buf = malloc(bufsz);
+	if (!buf) {
+		fprintf(stderr, "cb_iq: unable to allocate memory\n");
+		return 1;
+	}
+	memset(buf, '\0', bufsz);
 
 	char *from_node = xmpp_jid_node(ctx, from);
 	char *from_domain = xmpp_jid_domain(ctx, from);
@@ -416,47 +428,51 @@ cb_iq(xmpp_conn_t *const conn,
 	if ((query = xmpp_stanza_get_child_by_ns(stanza, "urn:xmpp:ping"))
 		!= NULL) {
 		/* XEP-0092 Software Version */
-		snprintf(buf, 2048,
+		snprintf(buf, bufsz,
 		"<iq type='result' to='%s' from='%s' id='%s'/>",
 		resp_to_jid,
 		resp_from_jid,
 		id);
 	}
 
-	if ((query = xmpp_stanza_get_child_by_ns(stanza, "urn:xmpp:time")) 
+	else if ((query = xmpp_stanza_get_child_by_ns(stanza, "urn:xmpp:time"))
 		!= NULL) {
 		/* XEP-0202 Time */
-		snprintf(buf, 2048,
-			"<iq type='result' to='%s' from='%s' id='%s'>"
-			"%s"
-			"</iq>",
-			resp_to_jid,
-			resp_from_jid,
-			id, cb_iq_time());
+		char *ltime = cb_iq_time();
+		if (ltime) {
+			snprintf(buf, bufsz,
+				"<iq type='result' to='%s' from='%s' id='%s'>"
+				"%s"
+				"</iq>",
+				resp_to_jid,
+				resp_from_jid,
+				id, ltime);
+			free(ltime);
+		}
 	}
 
-	if ((query = xmpp_stanza_get_child_by_ns(stanza, "jabber:iq:version"))
+	else if ((query = xmpp_stanza_get_child_by_ns(stanza, "jabber:iq:version"))
 		!= NULL) {
 		/* XEP-0092 Software Version */
-		snprintf(buf, 2048,
+		snprintf(buf, bufsz,
 			"<iq type='result' id='%s' to='%s' from='%s'>"
 			"<query xmlns='jabber:iq:version'>"
 			"<name>uxmpp</name>"
-			"<version>%s</version>"
-			"<os>Win98SE</os>"
+			"<version>" VERSION "</version>"
+			"<os>%s</os>"
 			"</query>"
 			"</iq>",
-			id, resp_to_jid, resp_from_jid, VERSION);
+			id, resp_to_jid, resp_from_jid, os_name);
 	}
 
-	if ((query = xmpp_stanza_get_child_by_ns(stanza,
+	else if ((query = xmpp_stanza_get_child_by_ns(stanza,
 			"http://jabber.org/protocol/disco#info")) != NULL) {
-		snprintf(buf, 2048,
+		snprintf(buf, bufsz,
 			"<iq id=\"%s\" from=\"%s\" to=\"%s\" type='result'>"
 			"<query xmlns='http://jabber.org/protocol/disco#info'"
-			" node='" XEP_0115_NODE "#" XEP_0115_VER "'>"
+			" node='%s#%s'>"
 			"<identity category='client' xml:lang='en'"
-			" name='uxmpp %s' type='console'/>"
+			" name='uxmpp " VERSION "' type='console'/>"
 			"<feature var='http://jabber.org/protocol/caps'/>"
 			"<feature var='http://jabber.org/protocol/disco#info'/>"
 			"<feature var='http://jabber.org/protocol/disco#items'/>"
@@ -471,10 +487,10 @@ cb_iq(xmpp_conn_t *const conn,
 			"<value>ipv4</value>"
 			"</field>"
 			"<field var='os'>"
-			"<value>" OS_NAME "</value>"
+			"<value>%s</value>"
 			"</field>"
 			"<field var='os_version'>"
-			"<value>" OS_VERSION "</value>"
+			"<value>%s</value>"
 			"</field>"
 			"<field var='software'>"
 			"<value>uxmpp</value>"
@@ -485,12 +501,14 @@ cb_iq(xmpp_conn_t *const conn,
 			"</x>"
 			"</query>"
 			"</iq>",
-			id, resp_from_jid, resp_to_jid, VERSION);
+			id, resp_from_jid, resp_to_jid, 
+			xep_0115_node, xep_0115_ver,
+			os_name, os_version);
 	}
 
-	if ((query = xmpp_stanza_get_child_by_ns(stanza,
+	else if ((query = xmpp_stanza_get_child_by_ns(stanza,
 		"http://jabber.org/protocol/disco#items")) != NULL) {
-		snprintf(buf, 2048,
+		snprintf(buf, bufsz,
 			"<iq id=\"%s\" from=\"%s\" to=\"%s\" type='result'>"
 			"<query xmlns='http://jabber.org/protocol/disco#items'/>"
 			"</iq>",
@@ -502,6 +520,8 @@ cb_iq(xmpp_conn_t *const conn,
 		xmpp_send(conn, iq);
 		xmpp_stanza_release(iq);
 	}
+
+	free(buf);
 	
 	xmpp_free(ctx, from_node);
 	xmpp_free(ctx, from_domain);
@@ -513,6 +533,7 @@ cb_iq(xmpp_conn_t *const conn,
 
 	xmpp_free(ctx, resp_to_jid);
 	xmpp_free(ctx, resp_from_jid);
+
 	return 1;
 }
 
@@ -1089,11 +1110,14 @@ on_connect(xmpp_conn_t * const conn,
 		xmpp_stanza_set_id(presence, cpid);
 		xmpp_stanza_set_to(presence, muc_jid_buf);
 
-		xmpp_stanza_t *c = xmpp_stanza_new_from_string(ctx,
+		char buf[4096]; memset(buf, '\0', 4096);
+		snprintf(buf, 4096,
 			"<c xmlns='http://jabber.org/protocol/caps'"
 				" hash='sha-1'"
-				" node='" XEP_0115_NODE "'"
-				" ver='" XEP_0115_VER "'/>");
+				" node='%s'"
+				" ver='%s'/>",
+			xep_0115_node, xep_0115_ver);
+		xmpp_stanza_t *c = xmpp_stanza_new_from_string(ctx, buf);
 		xmpp_stanza_add_child(presence, c);
 		xmpp_stanza_release(c);
 
@@ -1379,11 +1403,14 @@ spawn_bot(const char *spawn_cfg) {
 	xmpp_stanza_set_id(presence, cpid);
 	xmpp_stanza_set_to(presence, muc_jid_buf);
 
-	xmpp_stanza_t *c = xmpp_stanza_new_from_string(ctx,
+	char buf[4096]; memset(buf, '\0', 4096);
+	snprintf(buf, 4096,
 		"<c xmlns='http://jabber.org/protocol/caps'"
 			" hash='sha-1'"
-			" node='" XEP_0115_NODE "'"
-			" ver='" XEP_0115_VER "'/>");
+			" node='%s'"
+			" ver='%s'/>",
+		xep_0115_node, xep_0115_ver);
+	xmpp_stanza_t *c = xmpp_stanza_new_from_string(ctx, buf);
 	xmpp_stanza_add_child(presence, c);
 	xmpp_stanza_release(c);
 

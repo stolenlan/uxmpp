@@ -1,5 +1,13 @@
 # UXMPP Changes
 
+Version 0.1.8
+
+- Instead of defining the XEP-0115 version string at build, compute it at
+  runtime, along with the operating system name and version.
+- Update configure, add support for actually detecting the compiler.
+
+---
+
 Version 0.1.7
 
 - Add support to automatically authorize presence subscriptions.

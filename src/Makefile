@@ -19,14 +19,12 @@ P_FORTUNE?=/usr/games/fortune
 CFLAGS+=$(DEBUG) -fstack-protector-strong -fdiagnostics-color \
 	-Wall -Wextra -std=c17 -fno-omit-frame-pointer \
 	-Wpedantic -Wshadow -D_DEFAULT_SOURCE -I/usr/local/include
-LDFLAGS+=-L/usr/local/lib -lstrophe -lpthread
+LDFLAGS+=-L/usr/local/lib -lstrophe -lpthread -lcrypto
 
-OBJS=disco.o uxmpp.o bot.o ping.o util.o sendraw.o game.o
+OBJS=disco.o uxmpp.o bot.o ping.o util.o sendraw.o game.o xep-0115.o
 TGTS=uxmpp
 
-CLEAN=$(TGTS) *.o *.core ktrace.out \
-	xep-0115-ver.h xep-0115-ver-gen \
-	test
+CLEAN=$(TGTS) *.o *.core ktrace.out test
 
 all: $(TGTS)
 
@@ -39,7 +37,7 @@ game.o: game.c game.h
 uxmpp.o: uxmpp.c uxmpp.h
 	$(CC) $(CFLAGS) -c -o $@ uxmpp.c
 
-bot.o: xep-0115-ver.h bot.c bot.h
+bot.o: bot.c bot.h
 	$(CC) $(CFLAGS) -c -o $@ bot.c
 
 ping.o: ping.c ping.h
@@ -51,11 +49,8 @@ util.o: util.c util.h
 sendraw.o: sendraw.c sendraw.h
 	$(CC) $(CFLAGS) -c -o $@ sendraw.c
 
-xep-0115-ver.h: xep-0115-ver-gen
-	@./xep-0115-ver-gen
-
-xep-0115-ver-gen: uxmpp.h xep-0115-ver-gen.c
-	$(CC) $(CFLAGS) -o $@ xep-0115-ver-gen.c -lcrypto
+xep-0115.o: xep-0115.h xep-0115.c
+	$(CC) $(CFLAGS) -c -o $@ xep-0115.c
 
 uxmpp: $(OBJS) main.c
 	$(CC) $(CFLAGS) -o $@ $(OBJS) main.c $(LDFLAGS)

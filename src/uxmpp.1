@@ -33,6 +33,7 @@
 .Op Fl t Ar target_jid
 .Op Fl u Ar u_seconds
 .Op Fl v
+.Op Fl x
 .Cm COMMAND
 .Pp
 .Nm
@@ -51,6 +52,7 @@
 .Op Fl p Ar password
 .Fl t Ar target_jid
 .Op Fl u Ar u_seconds
+.Op Fl x
 .Cm bot
 .Nm
 .Op Fl d
@@ -172,6 +174,15 @@ TCP connection alive, this value is used as the ping interval.
 Print version and exit. Use
 .Fl d
 to show more detail.
+.It Fl x
+Hide/Spoof operating system information from various information queries.
+Currently using this option sets the os as
+.Ql Win98SE
+and the version as
+.Ql 4.10.2222A
+(Windows 98 Second Edition Version Identifier)
+.It Fl z
+Enable adult mode. Do not use if you are easily offended.
 .El
 .Sh ENVIRONMENT
 .Bl -tag -width Ds

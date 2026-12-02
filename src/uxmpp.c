@@ -26,6 +26,7 @@
 #include <termios.h>
 #include <ctype.h>
 #include <netdb.h>
+#include <openssl/evp.h>
 #include <strophe.h>
 
 #include "color.h"
@@ -50,7 +51,8 @@ check_outpath(const char *path)
 }
 
 int
-check_url(const char *hostname) {
+check_url(const char *hostname)
+{
 	struct addrinfo hints, *res;
 	int status;
 
@@ -77,7 +79,8 @@ check_url(const char *hostname) {
 }
 
 char *
-escape_xml(const char *src) {
+escape_xml(const char *src)
+{
 	const char *p = src;
 	char c, *o = NULL;
 
@@ -121,7 +124,8 @@ escape_xml(const char *src) {
 }
 
 int
-filter_ascii(char *dst, const char *src, size_t len) {
+filter_ascii(char *dst, const char *src, size_t len)
+{
 	char c;
 	size_t i;
 	const char *p = src;
@@ -134,7 +138,8 @@ filter_ascii(char *dst, const char *src, size_t len) {
 }
 
 int
-filter_ascii_inplace(char *string, size_t len) {
+filter_ascii_inplace(char *string, size_t len)
+{
 	char c, buf[len];
 	size_t i;
 	const char *p = string;
@@ -152,9 +157,10 @@ filter_ascii_inplace(char *string, size_t len) {
 }
 
 int
-get_fortune(char *fortune_out, int max) {
+get_fortune(char *fortune_out, int max)
+{
 
-	static const char *fpaths[] = {
+	static const char  *fpaths[] = {
 		"/usr/games/fortune",
 		"/usr/bin/fortune",
 		"/usr/local/bin/fortune",
@@ -219,7 +225,8 @@ get_fortune(char *fortune_out, int max) {
 }
 
 int
-get_jid_credentials(char *jid, char *password) {
+get_jid_credentials(char *jid, char *password)
+{
 	if (!jid || !password)
 		return 0;
 
@@ -253,7 +260,8 @@ get_jid_credentials(char *jid, char *password) {
 	return 1;
 }
 
-int  jid_get_local(char out[REGSTR_MAX], const char *jid) {
+int  jid_get_local(char out[REGSTR_MAX], const char *jid)
+{
 	xmpp_ctx_t *ctx = xmpp_ctx_new(NULL, NULL);
 	const char *node = xmpp_jid_node(ctx, jid);
 	snprintf(out, REGSTR_MAX, "%s", node);
@@ -264,7 +272,8 @@ int  jid_get_local(char out[REGSTR_MAX], const char *jid) {
 }
 
 int 
-parse_arg_str(char *buf, int n, ...) {
+parse_arg_str(char *buf, int n, ...)
+{
 
 	/* TODO: Handle quoted/escaped arguments */
 
@@ -295,7 +304,8 @@ parse_arg_str(char *buf, int n, ...) {
 }
 
 int
-parse_version_stanza(char *out, int len, const char *stanza_text) {
+parse_version_stanza(char *out, int len, const char *stanza_text)
+{
 	char *name = NULL,*vers = NULL,*os = NULL;
 
 	xmpp_ctx_t *ctx = xmpp_ctx_new(NULL, NULL);
@@ -333,7 +343,8 @@ parse_version_stanza(char *out, int len, const char *stanza_text) {
 }
 
 int
-pw_prompt(const char *prompt, char in_password[REGSTR_MAX]) {
+pw_prompt(const char *prompt, char in_password[REGSTR_MAX])
+{
 	char *in_password_p, *buf_p, buf[REGSTR_MAX];
 	struct termios oldt, newt;
 	if (tcgetattr(STDIN_FILENO, &oldt) == -1) {
@@ -369,8 +380,42 @@ pw_prompt(const char *prompt, char in_password[REGSTR_MAX]) {
 	return 1;
 }
 
+int
+sha1sum(char *digest_out, const char *input)
+{
+	unsigned char digest[EVP_MAX_MD_SIZE];
+	unsigned int digest_len = 0;
+
+	char base64[4 * ((EVP_MAX_MD_SIZE +2) / 3) +1];
+
+	EVP_MD_CTX *ctx = EVP_MD_CTX_new();
+	if (!ctx)
+		return 1;
+
+	if (EVP_DigestInit_ex(ctx, EVP_sha1(), NULL) != 1 ||
+		EVP_DigestUpdate(ctx, input, strlen(input)) != 1 ||
+		EVP_DigestFinal_ex(ctx, digest, &digest_len) != 1) {
+		EVP_MD_CTX_free(ctx);
+		return 1;
+	}
+	EVP_MD_CTX_free(ctx);
+
+	int encoded_len = EVP_EncodeBlock(
+		(unsigned char *)base64, digest, (int)digest_len);
+	if (encoded_len < 0) {
+		fprintf(stderr, "ERROR calculating sha1 digest\n");
+		return encoded_len;
+	}
+
+
+	snprintf(digest_out, encoded_len+1, "%s", base64);
+
+	return encoded_len;
+}
+
 void
-sigpipe_supress(int signal) {
+sigpipe_supress(int signal)
+{
 	if (signal != SIGPIPE)
 		return;
 	dbgout("RECEIVED SIGPIPE (%d): ignoring...\n", signal);

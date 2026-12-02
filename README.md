@@ -33,14 +33,15 @@ reference implementations for various XEPs.
 
 ## Building and Installation
 
-Tested on OpenBSD, and Linux (various). This is currently a very simple
-tool, thus the "build system" is `make`, and a few shell scripts, if
-required.
+Tested on OpenBSD, and Linux. This is currently a very simple tool, thus
+the "build system" is `make`, and a few shell scripts, if required. The
+`configure` script is quite basic, any further customization may be done
+by editing the Makefile after running `configure`.
 
 ### Dependencies
 
 - `clang or GCC`
-- `BSD make or GNU make`
+- `BSD or GNU make`
 - `libstrophe(-dev)`
 
 ### OpenBSD:

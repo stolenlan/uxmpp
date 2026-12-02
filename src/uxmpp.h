@@ -19,14 +19,12 @@
 
 #define VER_MAJ	       "0"
 #define VER_MIN	       "1"
-#define VER_PNT	       "7"
+#define VER_PNT	       "8"
 #define VERSION	       VER_MAJ "." VER_MIN "." VER_PNT
-
-#define OS_NAME        "Win98SE"
-#define OS_VERSION     "4.10.2222A"
 
 #define REGSTR_MAX     256
 #define STANZA_MAX     8192
+#define DIGEST_MAX     64
 
 enum err_code_t {
 	RETURN_SUCCESS = 0,
@@ -42,10 +40,12 @@ enum err_code_t {
 "       [-o out_fifo] [-p password] [-r raw_stanza] [-t target_jid]\n"\
 "       [-u u_seconds] [-v] COMMAND\n"
 
-extern int f_debug;
-extern int f_mdown;
-extern int f_usecs;
-extern int f_adult;
+extern int	f_debug;
+extern int	f_mdown;
+extern int	f_usecs;
+extern int	f_adult;
+extern char	os_name[REGSTR_MAX];
+extern char	os_version[REGSTR_MAX];
 
 int	check_outpath(const char *path);
 int	check_url(const char *c);
@@ -61,6 +61,7 @@ int	jid_get_local(char out[REGSTR_MAX], const char *jid);
 int	parse_arg_str(char *buf, int n, ...);
 int	parse_version_stanza(char *out, int len, const char *stanza_text);
 int	pw_prompt(const char *prompt, char in_password[256]);
+int	sha1sum(char *digest_out, const char *input);
 void	sigpipe_supress(int signal);
 
 #endif

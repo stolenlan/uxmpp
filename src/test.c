@@ -24,7 +24,7 @@
 
 #include "util.h"
 #include "uxmpp.h"
-#include "xep-0115-ver.h"
+#include "xep-0115.h"
 #include "bot.h"
 #include "disco.h"
 #include "ping.h"
@@ -40,6 +40,8 @@ int	f_debug	= 0;		/* Debug Flag */
 int 	f_mdown = 0;		/* Markup with markdown... */
 int	f_usecs	= 60000;	/* uSeconds */
 int	f_adult = 0;
+char	os_name[REGSTR_MAX];
+char	os_version[REGSTR_MAX];
 
 /* Local flags */
 int 	f_bot_mode = 0;
@@ -48,9 +50,9 @@ int 	f_show_vers = 0;
 
 static int
 test_filters(void) {
-	char ascii_string[] = "This is a test of some\n"
-	"characters and things, except newline (σ) (_👆_) yeah.\n"
-	"\tThis\n\tis\nMore things (_\r_)";
+	char ascii_string[] = "some text for testing\n"
+	"characters and things, except newline (σ) (_👆_).\n"
+	"\tThis\n\tis\nMore (_\r_)";
 	filter_ascii_inplace(ascii_string, strlen(ascii_string));
 
 	printf("\n---\n%s\n---\n", ascii_string);
@@ -61,7 +63,7 @@ test_filters(void) {
 
 static int
 test_escape_xml(void) {
-	const char *st = "Here is a thing & more stuff, it's great!\n";
+	const char *st = "Some escaping is needed & more stuff, it's great!\n";
 	char *nst = escape_xml(st);
 	if (!nst) {
 		printf("test_escape_xml: FAILED\n");
@@ -74,14 +76,42 @@ test_escape_xml(void) {
 	return 0;
 }
 
+static int
+test_sha1sum(void)
+{
+	const char *test_str = "Here is a value!";
+	const char *test_digest = "m4ncJbnWg1IKUGu5EL0gfVb00AU=";
+	char buf[DIGEST_MAX];
+	int encoded_len = sha1sum(buf, test_str);
+	if (encoded_len <= 0) {
+		printf("test_sha1sum: ERROR\n");
+		return -1;
+	}
+	printf("SHASUM(%s): '%s' (%d)\n", test_str, buf, encoded_len);
+
+	if (strncmp(test_digest, buf, strlen(test_digest)) != 0) {
+		printf("INVALID DIGEST: actual: %s, calculated: %s\n",
+			test_digest, buf);
+		return -1;
+	}
+
+	printf("XEP-0115 VER (SHA1): '%s' (%s, %s)\n",
+		xep_0115_ver, os_name, os_version);
+
+	return 0;
+}
+
 int
 main(int argc, char *argv[]) {
 
 	(void)argc;
 	(void)argv;
 
+	compute_xep0115(NULL, NULL);
+
 	test_escape_xml();
 	test_filters();
+	test_sha1sum();
 
 	return 0;
 }

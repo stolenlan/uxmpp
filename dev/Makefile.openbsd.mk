@@ -12,14 +12,14 @@
 # ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
 # OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
-CC=cc
+CC=clang
 
 PREFIX?=/usr/local
 MANPREFIX?=/usr/local/man
 P_FORTUNE?=/usr/games/fortune
 
 all:
-	@make DEBUG=$(DEBUG) -C src
+	@make CC=$(CC) DEBUG=$(DEBUG) -C src
 
 .PHONY: clean distclean install lmemtest bmemtest test
 
@@ -34,19 +34,20 @@ clean:
 	rm -f ktrace.out
 
 install:
-	@make	DEBUG=$(DEBUG) \
+	@make	CC=$(CC) \
+		DEBUG=$(DEBUG) \
 		PREFIX=$(PREFIX) \
 		MANPREFIX=$(MANPREFIX) \
 		-C src $@
 
 memtest: clean
-	@make DEBUG="-g -D_UXMPP_DEBUG=1" -C src
+	@make CC=$(CC) DEBUG="-g -D_UXMPP_DEBUG=1" -C src
 	MALLOC_OPTIONS=DCFGVS ktrace -tu src/uxmpp \
 		-t sinelabs@conference.xmpp.sinelabs.ca \
 		-zmn abott bot
 	kdump -u malloc -f ./ktrace.out
 
 test:
-	@make DEBUG="-g -D_UXMPP_DEBUG=1" -C src $@
+	@make CC=$(CC) DEBUG="-g -D_UXMPP_DEBUG=1" -C src $@
 	MALLOC_OPTIONS=DCFGVS ktrace -tu src/test
-	kdump -u malloc -f ./ktrace.out
+# 	kdump -u malloc -f ./ktrace.out

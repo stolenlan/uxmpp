@@ -12,14 +12,14 @@
 # ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
 # OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
-CC=cc
+CC=gcc
 
 PREFIX?=/usr
 MANPREFIX?=/usr/share/man
 P_FORTUNE?=/usr/bin/fortune
 
 all:
-	@make DEBUG=$(DEBUG) -C src
+	@make CC=$(CC) DEBUG=$(DEBUG) -C src
 
 .PHONY: clean distclean install memtest test
 
@@ -34,13 +34,14 @@ clean:
 	rm -f ktrace.out
 
 install:
-	@make	DEBUG=$(DEBUG) \
+	@make	CC=$(CC) \
+		DEBUG=$(DEBUG) \
 		PREFIX=$(PREFIX) \
 		MANPREFIX=$(MANPREFIX) \
 		-C src $@
 
 memtest: clean
-	@make DEBUG="-g -D_UXMPP_DEBUG=1" -C src
+	@make CC=$(CC) DEBUG="-g -D_UXMPP_DEBUG=1" -C src
 	valgrind --show-leak-kinds=all \
 		--leak-check=full \
 		--track-origins=yes \
@@ -51,5 +52,5 @@ memtest: clean
 		-mdn abott bot
 
 test:
-	@make DEBUG="-g -D_UXMPP_DEBUG=1" -C src $@
+	@make CC=$(CC) DEBUG="-g -D_UXMPP_DEBUG=1" -C src $@
 	@src/test

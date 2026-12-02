@@ -24,7 +24,7 @@
 
 #include "util.h"
 #include "uxmpp.h"
-#include "xep-0115-ver.h"
+#include "xep-0115.h"
 #include "bot.h"
 #include "disco.h"
 #include "ping.h"
@@ -40,10 +40,14 @@ int	f_debug	= 0;		/* Debug Flag */
 int 	f_mdown = 0;		/* Markup with markdown... */
 int	f_usecs	= 60000;	/* uSeconds */
 int	f_adult = 0;
+char	os_name[REGSTR_MAX];
+char	os_version[REGSTR_MAX];
+
 
 /* Local flags */
 int 	f_bot_mode = 0;
 int 	f_show_vers = 0;
+int	f_hide_os = 0;
 
 int
 main(int argc, char *argv[])
@@ -73,7 +77,7 @@ main(int argc, char *argv[])
 	memset(rstanza,	     '\0', STANZA_MAX);
 	memset(target_jid,   '\0', REGSTR_MAX);
 
-	while((c = getopt(argc, argv, "df:i:j:mn:o:p:r:t:u:vz")) != -1) {
+	while((c = getopt(argc, argv, "df:i:j:mn:o:p:r:t:u:vxz")) != -1) {
 		switch (c) {
 		case 'd':
 			f_debug = 1;
@@ -111,6 +115,9 @@ main(int argc, char *argv[])
 		case 'v':
 			f_show_vers = 1;
 			break;
+		case 'x':
+			f_hide_os = 1;
+			break;
 		case 'z':
 			f_adult = 1;
 			break;
@@ -134,14 +141,19 @@ main(int argc, char *argv[])
 	}
 #endif
 
+	if (f_hide_os)
+		compute_xep0115("Win98SE", "4.10.2222A");
+	else
+		compute_xep0115(NULL, NULL);
+
 	if (f_show_vers) {
 		if (f_debug) {
 			printf("%-*s: %s\n", COL_WIDTH,
 				"XEP-0115/VER",
-				XEP_0115_VER);
+				xep_0115_ver);
 			printf("%-*s: %s\n", COL_WIDTH,
 				"XEP-0115/S",
-				XEP_0115_STR);
+				xep_0115_str);
 			printf("%-*s: ", COL_WIDTH,
 				"UXMPP");
 		}	
