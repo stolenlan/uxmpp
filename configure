@@ -1,8 +1,7 @@
 #!/bin/sh
 
-PREFIX=/usr/local
-MANPREFIX=/usr/local/man
-DEFAULT_CONFIG=1
+PREFIX=
+MANPREFIX=
 COLW=26
 
 
@@ -55,41 +54,56 @@ while getopts "hp:m:" NAME; do
 		;;
 		'p')
 			PREFIX="$OPTARG"
-			DEFAULT_CONFIG=0
 		;;
 		'm')
 			MANPREFIX="$OPTARG"
-			DEFAULT_CONFIG=0
 		;;
-		'?')
+		'*')
 			printUsage
 			exit 1
 		;;
 	esac
 done
 
-echo -e "Configuring uxmpp...
----"
+echo -e "Configuring uxmpp..."
+OSYSTEM=$(uname -s)
+echo "Detected OS: $OSYSTEM"
 
 if [ ! -f Makefile ]; then
-	cp Makefile.src Makefile
+	echo -n "Create Makefile: "
+else
+	echo -n "Replace Makefile: "
 fi
 
-OSYSTEM=$(uname -s)
+case "$OSYSTEM" in
+	"Linux")
+		cp dev/Makefile.linux.mk Makefile
+	;;
+	"OpenBSD")
+		cp dev/Makefile.openbsd.mk Makefile;
+	;;
+	*)
+		echo "FAILED"
+		configErr "UNSUPPORTED OS"
+		exit 1
+	;;
+esac
+echo "done"
 
-if [ $DEFAULT_CONFIG -eq 1 ] && [ "$OSYSTEM" = "Linux" ]; then
-	PREFIX=/usr
-	MANPREFIX=/usr/share/man
+if [ "$PREFIX" ]; then
+	PREFIX_ESCAPED=$(echo "$PREFIX" | sed -E 's/\//\\\//g')
+	sed -i -E "s/^PREFIX\?=.*$/PREFIX\?\=${PREFIX_ESCAPED}/g" \
+	Makefile
+	echo "Install Prefix: $PREFIX"
 fi
 
-PREFIX_ESCAPED=$(echo "$PREFIX" | sed -E 's/\//\\\//g')
-MANPREFIX_ESCAPED=$(echo "$MANPREFIX" | sed -E 's/\//\\\//g')
-sed -i -E "s/^PREFIX\?=.*$/PREFIX\?\=${PREFIX_ESCAPED}/g" Makefile
-sed -i -E "s/^MANPREFIX\?=.*$/MANPREFIX\?\=${MANPREFIX_ESCAPED}/g" Makefile
+if [ "$MANPREFIX" ]; then
+	MANPREFIX_ESCAPED=$(echo "$MANPREFIX" | sed -E 's/\//\\\//g')
+	sed -i -E "s/^MANPREFIX\?=.*$/MANPREFIX\?\=${MANPREFIX_ESCAPED}/g" \
+	Makefile
+	echo "Install Man Prefix: $MANPREFIX"
+fi
 
-echo "OS: $OSYSTEM"
-echo "Install Prefix: $PREFIX"
-echo "Install Man Prefix: $MANPREFIX"
 findProg fortune P_FORTUNE
 
-echo -e "---\nConfiguration is complete."
+echo "Configuration success"

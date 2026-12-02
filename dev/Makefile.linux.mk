@@ -14,21 +14,21 @@
 
 CC=cc
 
-PREFIX?=/usr/local
-MANPREFIX?=/usr/local/man
-P_FORTUNE?=/usr/games/fortune
+PREFIX?=/usr
+MANPREFIX?=/usr/share/man
+P_FORTUNE?=/usr/bin/fortune
 
 all:
 	@make DEBUG=$(DEBUG) -C src
 
-.PHONY: clean distclean install lmemtest bmemtest test
+.PHONY: clean distclean install memtest test
 
 distclean: clean
 	rm -f Makefile
 
 clean:
 	@make -C src $@
-	rm -f valgrind-*.log
+	rm -f valgrind-*
 	rm -f vgcore.*
 	rm -f *.core
 	rm -f ktrace.out
@@ -39,7 +39,7 @@ install:
 		MANPREFIX=$(MANPREFIX) \
 		-C src $@
 
-lmemtest: clean
+memtest: clean
 	@make DEBUG="-g -D_UXMPP_DEBUG=1" -C src
 	valgrind --show-leak-kinds=all \
 		--leak-check=full \
@@ -50,17 +50,6 @@ lmemtest: clean
 		-f ${HOME}/xmpp \
 		-mdn abott bot
 
-bmemtest: clean
-	@make DEBUG="-g -D_UXMPP_DEBUG=1" -C src
-	MALLOC_OPTIONS=DCFGVS ktrace -tu src/uxmpp \
-		-t sinelabs@conference.xmpp.sinelabs.ca \
-		-zmn abott bot
-	kdump -u malloc -f ./ktrace.out
-
 test:
 	@make DEBUG="-g -D_UXMPP_DEBUG=1" -C src $@
-	valgrind --show-leak-kinds=all \
-		--leak-check=full \
-		--track-origins=yes \
-		--log-file=valgrind-test.log \
-		src/test
+	@src/test
