@@ -16,11 +16,16 @@ CC=cc
 
 PREFIX?=/usr/local
 MANPREFIX?=/usr/local/man
+P_FORTUNE?=/usr/games/fortune
 
 all:
 	@make DEBUG=$(DEBUG) -C src
 
-.PHONY: clean install lmemtest bmemtest
+.PHONY: clean distclean install lmemtest bmemtest test
+
+distclean: clean
+	rm -f Makefile
+
 clean:
 	@make -C src $@
 	rm -f valgrind-*.log
@@ -52,3 +57,10 @@ bmemtest: clean
 		-zmn abott bot
 	kdump -u malloc -f ./ktrace.out
 
+test:
+	@make DEBUG="-g -D_UXMPP_DEBUG=1" -C src $@
+	valgrind --show-leak-kinds=all \
+		--leak-check=full \
+		--track-origins=yes \
+		--log-file=valgrind-test.log \
+		src/test

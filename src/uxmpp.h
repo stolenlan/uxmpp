@@ -19,7 +19,7 @@
 
 #define VER_MAJ	       "0"
 #define VER_MIN	       "1"
-#define VER_PNT	       "6"
+#define VER_PNT	       "7"
 #define VERSION	       VER_MAJ "." VER_MIN "." VER_PNT
 
 #define OS_NAME        "Win98SE"
@@ -48,9 +48,17 @@ extern int f_usecs;
 extern int f_adult;
 
 int	check_outpath(const char *path);
+int	check_url(const char *c);
+
+/** USER MUST FREE **/
+char *	escape_xml(const char *src);
+
+int	filter_ascii(char *dst, const char *src, size_t len);
+int 	filter_ascii_inplace(char *string, size_t len);
 int	get_fortune(char *fortune_out, int max);
 int	get_jid_credentials(char *jid, char *password);
 int	jid_get_local(char out[REGSTR_MAX], const char *jid);
+int	parse_arg_str(char *buf, int n, ...);
 int	parse_version_stanza(char *out, int len, const char *stanza_text);
 int	pw_prompt(const char *prompt, char in_password[256]);
 void	sigpipe_supress(int signal);

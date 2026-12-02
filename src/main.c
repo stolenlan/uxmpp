@@ -296,23 +296,6 @@ main(int argc, char *argv[])
 		return retval;
 	}
 
-	if (strncmp(command, "test", strlen(command)) == 0) {
-
-		char ascii_string[] = "This is a test of some\n"
-		"characters and things, except newline (σ) (_👆_) yeah.\n"
-		"\tThis\n\tis\nMore things (_\r_)";
-		filter_ascii_inplace(ascii_string, strlen(ascii_string));
-
-		printf("\n---------\n%s\n---------\n", ascii_string);
-
-		// char buf[1024];
-		// memset(buf, '\0', 1024);
-		// filter_ascii(buf, ascii_string, strlen(ascii_string));
-		// printf("The stripped version: %s\n", buf);
-
-		return 0;
-	}
-
 	printf("Unknown command: `%s` ("
 	       "valid commands: `disco`, `ping`, and `bot`)\n", command);
 

@@ -25,7 +25,8 @@ OBJS=disco.o uxmpp.o bot.o ping.o util.o sendraw.o game.o
 TGTS=uxmpp
 
 CLEAN=$(TGTS) *.o *.core ktrace.out \
-	xep-0115-ver.h xep-0115-ver-gen
+	xep-0115-ver.h xep-0115-ver-gen \
+	test
 
 all: $(TGTS)
 
@@ -58,6 +59,9 @@ xep-0115-ver-gen: uxmpp.h xep-0115-ver-gen.c
 
 uxmpp: $(OBJS) main.c
 	$(CC) $(CFLAGS) -o $@ $(OBJS) main.c $(LDFLAGS)
+
+test: $(OBJS) test.c
+	$(CC) $(CFLAGS) -o $@ $(OBJS) test.c $(LDFLAGS)
 
 .PHONY: install
 install: all

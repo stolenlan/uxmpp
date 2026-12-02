@@ -19,12 +19,8 @@
 
 #include <stdarg.h>
 
-int	checkurl(const char *c);
 void	dbgout(const char *fmt, ...);
-int	filter_ascii(char *dst, const char *src, size_t len);
-int 	filter_ascii_inplace(char *string, size_t len);
-int	is_file(const char *path);
 int	is_dir(const char *path);
-int	parse_arg_str(char *buf, int n, ...);
+int	is_file(const char *path);
 
 #endif

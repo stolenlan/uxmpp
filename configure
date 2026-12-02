@@ -42,7 +42,7 @@ findProg() {
 		sed -i -E "s/^${2}\?=.*$/${2}\?\=${PPESC}/g" Makefile
 		return 0
 	} || {
-		echo "MISSING: ${1}"
+		echo "**WARNING** MISSING: ${1}"
 		return 1
 	}
 }
@@ -71,6 +71,10 @@ done
 echo -e "Configuring uxmpp...
 ---"
 
+if [ ! -f Makefile ]; then
+	cp Makefile.src Makefile
+fi
+
 OSYSTEM=$(uname -s)
 
 if [ $DEFAULT_CONFIG -eq 1 ] && [ "$OSYSTEM" = "Linux" ]; then
@@ -86,5 +90,6 @@ sed -i -E "s/^MANPREFIX\?=.*$/MANPREFIX\?\=${MANPREFIX_ESCAPED}/g" Makefile
 echo "OS: $OSYSTEM"
 echo "Install Prefix: $PREFIX"
 echo "Install Man Prefix: $MANPREFIX"
+findProg fortune P_FORTUNE
 
-echo -e "---\nConfiguration is complete"
+echo -e "---\nConfiguration is complete."

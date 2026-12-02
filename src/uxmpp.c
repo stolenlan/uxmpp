@@ -14,7 +14,9 @@
  * OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
  */
 
+#include <sys/socket.h>
 #include <sys/stat.h>
+#include <sys/types.h>
 #include <sys/wait.h>
 #include <stdio.h>
 #include <unistd.h>
@@ -22,9 +24,11 @@
 #include <string.h>
 #include <stdlib.h>
 #include <termios.h>
-
+#include <ctype.h>
+#include <netdb.h>
 #include <strophe.h>
 
+#include "color.h"
 #include "util.h"
 #include "uxmpp.h"
 
@@ -43,6 +47,108 @@ check_outpath(const char *path)
 		return 1;
 
 	return 0;
+}
+
+int
+check_url(const char *hostname) {
+	struct addrinfo hints, *res;
+	int status;
+
+	memset(&hints, 0, sizeof(hints));
+	hints.ai_family = AF_UNSPEC; /* AF_INET | AF_INET6 */
+	hints.ai_socktype = SOCK_STREAM;
+	
+	dbgout("check_url %s: ", hostname);
+	if ((status = getaddrinfo(hostname, "", &hints, &res)) != 0) {
+		dbgout("getaddrinfo: %s\n", gai_strerror(status));
+		return 1;
+	}
+
+	struct addrinfo *p;
+	for (p = res; p != NULL; p = p->ai_next) {
+		dbgout("VALID\n");
+		freeaddrinfo(res); // Free the linked list
+		return 0;
+	}
+	dbgout("INVALID\n");
+	freeaddrinfo(res); // Free the linked list
+
+	return 1;
+}
+
+char *
+escape_xml(const char *src) {
+	const char *p = src;
+	char c, *o = NULL;
+
+
+	size_t newlen = strlen(src)+1;
+
+	static const char *esc_char = "&<>\"'\0";
+	static const char *esc_repl[] = {
+		"&amp;", "&lt;", "&gt;", "&quot;", "&apos;", NULL
+	};
+
+	while ( (c = *p++)) {
+		char *ecp = strchr(esc_char, c);
+		if (ecp)
+			newlen += strlen(esc_repl[ecp-esc_char])-1;
+	};
+
+	char *out = malloc(newlen);
+	if (!out) {
+		fprintf(stderr, "escape_xml: FAILED TO ALLOCATE MEMORY\n");
+		return NULL;
+	}
+
+	memset(out, '\0', newlen);
+	p = src;
+	o = out;
+
+	while ( (c = *p++)) {
+		char *ecp = strchr(esc_char, c);
+		if (ecp) {
+			int idx = ecp-esc_char;
+			size_t replen = strlen(esc_repl[idx]);
+			memcpy(o, esc_repl[idx], replen);
+			o += replen;
+		} else {
+			*o++ = c;	
+		}
+	};
+
+	return out;
+}
+
+int
+filter_ascii(char *dst, const char *src, size_t len) {
+	char c;
+	size_t i;
+	const char *p = src;
+	/* Strip all non-printables */
+	for (i = 0; (c = *p) && i < len; p++)
+		if ((c > 0x1f && c < 0x7e) || (c > 0x08 && c < 0x0d))
+			dst[i++] = c;
+
+	return i;
+}
+
+int
+filter_ascii_inplace(char *string, size_t len) {
+	char c, buf[len];
+	size_t i;
+	const char *p = string;
+	memset(buf, '\0', len);
+
+	/* Strip all non-printables */
+	for (i = 0; (c = *p) && i < len; p++)
+		if ((c > 0x1f && c < 0x7e) || (c > 0x08 && c < 0x0d))
+			buf[i++] = c;
+	buf[i] = '\0';
+
+	strncpy(string, buf, len);
+
+	return i;
 }
 
 int
@@ -155,6 +261,37 @@ int  jid_get_local(char out[REGSTR_MAX], const char *jid) {
 	xmpp_ctx_free(ctx);
 
 	return (int)strlen(out);
+}
+
+int 
+parse_arg_str(char *buf, int n, ...) {
+
+	/* TODO: Handle quoted/escaped arguments */
+
+	va_list ap;
+	va_start(ap, n);
+
+	int i = 0;
+	char **p, *buf_p = buf;
+
+	/* Strip leading space... */
+	for (; *buf_p && isspace(*buf_p); buf_p++);
+
+	for(i = 0; i < n && *buf_p; i++) {
+		p = va_arg(ap, char **);
+		*p = buf_p;
+
+		/* seek through all non-space characters */
+		for (;*buf_p && !isspace(*buf_p); buf_p++);
+
+		/* seek and replace all space chars up to the next non-space */
+		for (; *buf_p && isspace(*buf_p); buf_p++)
+			*buf_p = '\0';
+	}
+
+	va_end(ap);
+
+	return i;
 }
 
 int

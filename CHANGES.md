@@ -1,5 +1,16 @@
 # UXMPP Changes
 
+Version 0.1.7
+
+- Add support to automatically authorize presence subscriptions.
+- Move the top-level Makefile to Makefile.src, add TL Makefile to
+  gitignore, and have configure copy it into place.
+- Move most utility definitions/functions from util.h/c to uxmpp.h/c.
+  util.o should be reserved for system items not directly related to xmpp.
+- Tidy bot.c some more.
+
+---
+
 Version 0.1.6
 
 - Harden input/output handling.  For now, strip non-printable ASCII.

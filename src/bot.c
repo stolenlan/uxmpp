@@ -37,7 +37,25 @@
 /* Running bots */
 static bot_ctx_t *bot_p[MAX_N_BOTS] = {0};
 
+/** ****************************************************************** **/
 static void cb_message_grpchat_botcmd(bot_ctx_t *bctx, const char *cmd);
+static int  send_muc_message(xmpp_conn_t *const conn,
+	const char *text,
+	void *const userdata);
+
+static disco_ctx_t * disco_init(bot_ctx_t *bctx,
+	const char *host);
+
+static void disco_ctx_free(disco_ctx_t *dctx);
+static int  send_direct_message(const char *to_jid,
+	const char *text,
+	void *const userdata);
+
+static void * th_watch_fifo(void *userdata);
+static void * th_watch_cmd_fifo(void *userdata);
+
+
+/** ****************************************************************** **/
 
 static int
 send_muc_message(xmpp_conn_t *const conn,
@@ -47,9 +65,11 @@ send_muc_message(xmpp_conn_t *const conn,
 	xmpp_ctx_t *ctx = xmpp_conn_get_context(conn);
 	xmpp_stanza_t *msg = xmpp_message_new(ctx,
 		"groupchat", bctx->muc, NULL);
+
 	xmpp_message_set_body(msg, text);
 	xmpp_send(conn, msg);
 	xmpp_stanza_release(msg);
+
 	return 0;
 }
 
@@ -220,7 +240,6 @@ th_watch_cmd_fifo(void *userdata) {
 					if (*p == '\n')
 						*p = '\0';
 				cb_message_grpchat_botcmd(bctx, buf);
-// static void cb_message_grpchat_botcmd(bot_ctx_t *bctx, const char *cmd);
 			}
 		}
 	} else {
@@ -499,6 +518,49 @@ cb_iq(xmpp_conn_t *const conn,
 
 static int
 cb_presence(xmpp_conn_t *const conn,
+	xmpp_stanza_t *const stanza,
+	void *const userdata) {
+	bot_ctx_t *bctx = (bot_ctx_t *)userdata;
+	xmpp_ctx_t *ctx = bctx->ctx;
+	xmpp_stanza_t *error, *error_text, *presence;
+	const char *type, *from, *connjid;
+	type = xmpp_stanza_get_type(stanza);
+
+	if (type && strncmp(type, "error", strlen(type)) == 0) {
+		error = xmpp_stanza_get_child_by_name(stanza, "error");
+		error_text = xmpp_stanza_get_child_by_name(error, "text");
+
+		if (error && error_text) {
+			char *errstr = xmpp_stanza_get_text(error_text);
+			fprintf(stderr, "cb_presence:ERROR: %s\n", errstr);
+			xmpp_free(bctx->ctx, errstr);
+		}
+
+		return 1;
+	}
+
+	from = xmpp_stanza_get_from(stanza);
+	connjid = xmpp_conn_get_jid(conn);
+
+	if (type && strncmp(type, "subscribe", strlen(type)) == 0) {
+		presence = xmpp_stanza_new(ctx);
+		xmpp_stanza_set_name(presence, "presence");
+		xmpp_stanza_set_type(presence, "subscribed");
+		char *cpid = xmpp_uuid_gen(ctx);
+		xmpp_stanza_set_id(presence, cpid);
+		xmpp_free(ctx, (void *)cpid);
+		xmpp_stanza_set_to(presence, from);
+		xmpp_stanza_set_from(presence, connjid);
+
+		xmpp_send(conn, presence);
+		xmpp_stanza_release(presence);
+	}
+
+	return 1;
+}
+
+static int
+cb_presence_join(xmpp_conn_t *const conn,
 	xmpp_stanza_t *const stanza,
 	void *const userdata) {
 	bot_ctx_t *bctx = (bot_ctx_t *)userdata;
@@ -937,7 +999,7 @@ mk_fifos(bot_ctx_t *bctx) {
 	return RETURN_SUCCESS;
 }
 
-static void
+static void /* AFTER bctx->quit*/
 unblock_fifos(bot_ctx_t *bctx) {
 	int fd = -1;
 	ssize_t bw = 0;
@@ -1007,7 +1069,9 @@ on_connect(xmpp_conn_t * const conn,
 		char *cpid = xmpp_uuid_gen(ctx);
 
 		xmpp_handler_add(conn, cb_message, NULL, "message", NULL, bctx);
-		xmpp_id_handler_add(conn, cb_presence, cpid, bctx);
+		xmpp_id_handler_add(conn, cb_presence_join, cpid, bctx);
+		/* Generic presence requests... */
+		xmpp_handler_add(conn, cb_presence, NULL, "presence", NULL, bctx);
 		xmpp_handler_add(conn, cb_iq, NULL, "iq", "get", bctx);
 		xmpp_handler_add(conn, cb_handler, NULL, NULL, NULL, bctx);
 
@@ -1077,7 +1141,6 @@ on_connect(xmpp_conn_t * const conn,
 
 bot_ctx_t *
 bot_ctx_new(void) {
-
 	/* Iterate over bot_p(ointers) and use the first available NULL */
 	int i;
 	for (i = 0; i < MAX_N_BOTS && bot_p[i]; i++);
@@ -1174,7 +1237,6 @@ start_bot(bot_ctx_t *bctx) {
 
 	return RETURN_SUCCESS;
 }
-
 
 void
 stop_bot(bot_ctx_t *bctx) {
@@ -1330,7 +1392,10 @@ spawn_bot(const char *spawn_cfg) {
 	xmpp_stanza_add_child(presence, x);
 	xmpp_stanza_release(x);
 
-	xmpp_id_handler_add(conn, cb_presence, cpid, bot);
+	xmpp_id_handler_add(conn, cb_presence_join, cpid, bot);
+
+	/* Add a handler for generic presence stanzas */
+	xmpp_handler_add(conn, cb_presence, NULL, "presence", NULL, bot);
 
 	xmpp_send(conn, presence);
 	xmpp_stanza_release(presence);
