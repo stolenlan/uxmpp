@@ -1,24 +1,74 @@
 #!/bin/sh
 
-PREFIX=
-MANPREFIX=
-CC=
+# Copyright (c) 2026 Tyler Anderson <achaean@sinelabs.ca>
+#
+# Permission to use, copy, modify, and distribute this software for any
+# purpose with or without fee is hereby granted, provided that the above
+# copyright notice and this permission notice appear in all copies.
+#
+# THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+# WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+# MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+# ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+# WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+# ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+# OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
-COLW=26
+# uxmpp's build system configure script. This shell script must be as
+# basic as possible, and only use standad POSIX syntax/features.
 
-configErr() {
-	echo "Configuration FAILED: ${1}"
+COLW=28
+CC=""
+FORCE_CFG=0
+OSYSTEM=$(uname -s)
+PREFIX=""
+MAKEFILE_CFG=""
+MAKEFILE_SRC=""
+MANPREFIX=""
+P_PKGCFG=""
+XFLAGS=""
+XLIBS=""
+
+add_xflags() {
+	[ "${1}" ] && {
+		[ "${XFLAGS}" ] \
+			&& XFLAGS="${XFLAGS} ${1}" \
+			|| XFLAGS="${1}"
+	}
+}
+
+add_xlibs() {
+	[ "${1}" ] && {
+		[ "${XLIBS}" ] \
+			&& XLIBS="${XLIBS} ${1}" \
+			|| XLIBS="${1}"
+	}
+}
+
+add_mcfg() {
+	if [ "${1}" ]; then
+		if [ "${MAKEFILE_CFG}" ]; then
+			MAKEFILE_CFG="${MAKEFILE_CFG}\n${1}"
+		else
+			MAKEFILE_CFG="${1}"
+		fi
+	fi
+}
+
+config_err() {
+	echo -e "**CONFIGURATION FAILED**: ${1}"
+	echo
 	exit 1
 }
 
-checkProgram() {
+check_program() {
 	PGRAM=${1}
-	echo -n "Checking for ${PGRAM}... "
-	${PGRAM} -v 2> /dev/null
+	printf "%-${COLW}s " "Checking for $(basename ${PGRAM}):"
+	PGRAM_OUTPUT=$(${PGRAM} ${2} 2> /dev/null)
 	RETVAL=$?
 
-	if [ $RETVAL -eq 0 ]; then
-		echo "Found"
+	if [ $RETVAL -ne 127 ]; then
+		echo "$(which $PGRAM)"
 		return 0
 	fi
 
@@ -27,52 +77,69 @@ checkProgram() {
 	return 1
 }
 
+check_library() {
+	printf "%-${COLW}s " "Checking for ${1}:"
+	${P_PKGCFG} ${1} --exists && {
+		${P_PKGCFG} ${1} --modversion
+		return 0
+	} || config_err "MISSING ${1}(-devel); ${1} is required."
+	return 1
+}
 
-printUsage() {
+create_makefile() {
+	if [ ! "$MAKEFILE_SRC" ]; then
+		echo "ERROR: MAKEFILE_SRC IS NOT SET"
+		return 1
+	fi
+	echo
+	printf "%-${COLW}s " "Creating Makefile:"
+	TGT_LINE=$(grep -n "^# UXMPP_CONFIGURE$" ${MAKEFILE_SRC} \
+		| grep -oE "^[0-9]+")
+	TOTAL_LINES=$(cat ${MAKEFILE_SRC} | wc -l | sed 's/ //g')
+
+	head -n $TGT_LINE ${MAKEFILE_SRC} > Makefile &&
+	echo -e "${1}" >> Makefile &&
+	tail -n $(( $TOTAL_LINES - $TGT_LINE + 1 )) ${MAKEFILE_SRC} \
+		>> Makefile &&
+		echo "DONE" &&
+		echo &&
+		return 0
+
+	return 1
+}
+
+print_untested() {
+	echo
+	echo "** (${OSYSTEM}) UNTESTED SYSTEM (${OSYSTEM}) **"
+	echo
+	echo "NOTE:"
+	echo "  You may try, if you wish, to add a Makefile corresponding"
+	echo "  to your system ($OSYSTEM). For Example:"
+	echo
+	echo "   \$ cp dev/Makefile.SomeBSD.mk dev/Makefile.${OSYSTEM}.mk"
+	echo
+	echo "  then edit dev/Makefile.${OSYSTEM}.mk, above the"
+	echo "  '# UXMPP_CONFIGURE' line, PREFIX and MANPREFIX to reflect"
+	echo "  your system's applicable paths."
+	echo
+}
+
+print_usage() {
 	echo -n "Usage: $(basename ${0}) [-p <install_prefix>] "
 	echo "[-m <manprefix>] [ -c <compiler ]"
 }
 
-printHelp() {
-	printUsage
-}
-
-_findProg() {
-	PROG_NAME="$1"
-	PATH=$PATH:/usr/games
-	BIFS=$IFS
-	IFS=':'
-	for PTH in $PATH; do
-		PROG_PATH="${PTH}/${PROG_NAME}"
-		if [ -f "$PROG_PATH" ]; then
-			echo "$PROG_PATH"
-			return 0
-		fi
-	done
-	IFS=$BIFS
-	return 1
-}
-
-findProg() {
-	PP=$(_findProg "${1}") && {
-		echo "Found $1: ${PP}"
-		PPESC=$(echo "$PP" | sed -E 's/\//\\\//g')
-		sed -i -E "s/^${2}\?=.*$/${2}\?\=${PPESC}/g" Makefile
-		return 0
-	} || {
-		echo "**WARNING** MISSING: ${1}"
-		return 1
-	}
-}
-
-while getopts "hc:p:m:" NAME; do
+while getopts "c:fhp:m:" NAME; do
 	case "$NAME" in
-		'h')
-			printHelp
-			exit 0
-		;;
 		'c')
 			CC="$OPTARG"
+		;;
+		'f')
+			FORCE_CFG=1
+		;;
+		'h')
+			print_usage
+			exit 0
 		;;
 		'p')
 			PREFIX="$OPTARG"
@@ -80,66 +147,83 @@ while getopts "hc:p:m:" NAME; do
 		'm')
 			MANPREFIX="$OPTARG"
 		;;
-		'*')
-			printUsage
+		'?')
+			print_usage
+			exit 0
+		;;
+		*)
+			print_usage
 			exit 1
 		;;
 	esac
 done
 
-echo -e "Configuring uxmpp..."
-OSYSTEM=$(uname -s)
-echo "Detected OS: $OSYSTEM"
 
-if [ ! -f Makefile ]; then
-	echo -n "Create Makefile: "
-else
-	echo -n "Replace Makefile: "
-fi
-
-case "$OSYSTEM" in
-	"Linux")
-		cp dev/Makefile.linux.mk Makefile
-	;;
-	"OpenBSD")
-		cp dev/Makefile.openbsd.mk Makefile;
-	;;
-	*)
-		echo "FAILED"
-		configErr "UNSUPPORTED OS"
+if [ -f Makefile ]; then
+	if [ $FORCE_CFG -eq 0 ]; then
+		echo -e "**Makefile exists** use -f to force reconfigure."
 		exit 1
-	;;
-esac
-echo "done"
-
-if [ "$PREFIX" ]; then
-	PREFIX_ESCAPED=$(echo "$PREFIX" | sed -E 's/\//\\\//g')
-	sed -i -E "s/^PREFIX\?=.*$/PREFIX\?\=${PREFIX_ESCAPED}/g" \
-	Makefile
-	echo "Install Prefix: $PREFIX"
+	fi
 fi
 
-if [ "$MANPREFIX" ]; then
-	MANPREFIX_ESCAPED=$(echo "$MANPREFIX" | sed -E 's/\//\\\//g')
-	sed -i -E "s/^MANPREFIX\?=.*$/MANPREFIX\?\=${MANPREFIX_ESCAPED}/g" \
-	Makefile
-	echo "Install Man Prefix: $MANPREFIX"
+echo -e "
+Configuring uxmpp
+--------------------------------------------------------------------------"
+
+printf "%-${COLW}s %s\n" "Operating System:" "$OSYSTEM"
+
+MAKEFILE_SRC="dev/Makefile.${OSYSTEM}.mk"
+if [ ! -f "${MAKEFILE_SRC}" ]; then
+	print_untested
+	config_err "UNTESTED SYSTEM"
+	exit 1
 fi
 
+[ "${PREFIX}" ] && echo "Install Prefix: ${PREFIX}"
+[ "${MANPREFIX}" ] && echo "Man Prefix: ${MANPREFIX}"
+
+# Detect the compiler
 if [ ! "${CC}" ]; then
-	checkProgram clang && CC=clang || {
-		checkProgram gcc &&
+	check_program clang -v && CC=clang || {
+		check_program gcc -v &&
 		CC=gcc || {
-			configErr "**ERROR** missing compiler"
+			config_err "MISSING COMPILER"
 			exit 1
 		}
 	}
 else
-	echo "Blindly CC: ${CC}!"
+	printf "%-${COLW}s %s\n" "Using C compiler:" "${CC}"
 fi
 
-sed -i -E "s/^CC=.*$/CC\=${CC}/g" Makefile
+[ ! "${P_PKGCFG}" ] \
+	&& check_program pkg-config --version && P_PKGCFG=pkg-config
+[ ! "${P_PKGCFG}" ] \
+	&& check_program pkgcfg --version && P_PKGCFG=pkgcfg
+[ ! "${P_PKGCFG}" ] \
+	&& check_program pkgconfig --version && P_PKGCFG=pkgconfig
+[ ! "$P_PKGCFG" ] \
+	&& config_err "MISSING pkg-config; package config is required."
 
-findProg fortune P_FORTUNE
+check_program make --version || config_err "MISSING make"
 
-echo "Configuration success"
+check_library libstrophe
+check_library libcrypto
+
+[ -f /usr/games/fortune ] && check_program /usr/games/fortune \
+	|| check_program fortune
+
+# If overridden here, so too shall it be overridden in the Makefile!
+[ "$PREFIX" ] && add_mcfg "PREFIX=${PREFIX}"
+[ "$MANPREFIX" ] && add_mcfg "MANPREFIX=${PREFIX}"
+
+add_mcfg "CC=${CC}"
+
+add_xflags "$(${P_PKGCFG} libstrophe --cflags)"
+add_xflags "$(${P_PKGCFG} libcrypto --cflags)"
+add_mcfg "XFLAGS+=${XFLAGS}"
+
+add_xlibs "$(${P_PKGCFG} libstrophe --libs)"
+add_xlibs "$(${P_PKGCFG} libcrypto --libs)"
+add_mcfg "XLIBS+=${XLIBS}"
+
+create_makefile "${MAKEFILE_CFG}" || config_err "CREATE MAKEFILE: FAILED"

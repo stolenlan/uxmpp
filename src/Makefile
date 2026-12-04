@@ -14,12 +14,11 @@
 
 PREFIX?=/usr/local
 MANPREFIX?=/usr/local/man
-P_FORTUNE?=/usr/games/fortune
 
 CFLAGS+=$(DEBUG) -fstack-protector-strong -fdiagnostics-color \
 	-Wall -Wextra -std=c17 -fno-omit-frame-pointer \
-	-Wpedantic -Wshadow -D_DEFAULT_SOURCE -I/usr/local/include
-LDFLAGS+=-L/usr/local/lib -lstrophe -lpthread -lcrypto
+	-Wpedantic -Wshadow -D_DEFAULT_SOURCE $(XFLAGS)
+LDFLAGS+=-lpthread -lcrypto $(XLIBS)
 
 OBJS=disco.o uxmpp.o bot.o ping.o util.o sendraw.o game.o xep-0115.o
 TGTS=uxmpp

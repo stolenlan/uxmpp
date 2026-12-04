@@ -20,7 +20,7 @@ standard \*NIX tools.
 
 The original motivation for this project was to investigate, and ideally
 implement an effective independent/sovereign XMPP spam mitigation system
-for federated XMPP servers while keeping general purpose use in mind. 
+for federated XMPP servers while keeping general purpose use in mind.
 
 ## Project Goals
 
@@ -29,35 +29,46 @@ Apart from the overall direction, the following general goals apply:
 - **Code is clear, easy to reason about, and maintain.**
 - Utilities and functions should be applicable to general use cases.
 - Contribute to the wider XMPP protocol through feature tests and
-reference implementations for various XEPs.
+  reference implementations for various XEPs.
 
 ## Building and Installation
 
-Tested on OpenBSD, and Linux. This is currently a very simple tool, thus
-the "build system" is `make`, and a few shell scripts, if required. The
-`configure` script is quite basic, any further customization may be done
-by editing the Makefile after running `configure`.
+Tested on OpenBSD, and Linux. The "build system" is `make`, and a shell
+script.
+
+The `configure` script checks to see if there is a Makefile corresponding
+to the OS name, (as with `uname -s`) eg. `dev/Makefile.$(uname -s).mk`,
+then performs some basic environment tests, and adds library/other build
+flags according to the corresponding pkg-config module. Further build
+customization may be done by editing variables above the
+`# UXMPP_CONFIGURE` line in the applicable `Makefile.xyz.mk`.
 
 ### Dependencies
 
-- `clang or GCC`
-- `BSD or GNU make`
+- `clang | GCC`
+- `BSD | GNU make`
+- `pkg-config`
 - `libstrophe(-dev)`
+- `libcrypto(-dev)`
 
-### OpenBSD:
+### (Open)BSD:
 
 ```shell
+
 $ ./configure && \
   make && \
   make install # As root
+
 ```
 
 ### Linux:
 
 ```shell
+
 $ ./configure && \
   make && \
   sudo make install
+
 ```
 
 ### Windows:
@@ -65,9 +76,11 @@ $ ./configure && \
 **Install BSD or Linux, be liberated, rejoice, then...**
 
 ```shell
+
 $ ./configure && \
   make && \
-  sudo make install
+  make install # As root
+
 ```
 
 ## AI Code(ing Agents)

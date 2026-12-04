@@ -12,42 +12,61 @@
 # ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
 # OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
-CC=clang
-
+# User configuration
 PREFIX?=/usr/local
 MANPREFIX?=/usr/local/man
-P_FORTUNE?=/usr/games/fortune
+
+# ------------------------------------------------------------------------
+# UXMPP_CONFIGURE
 
 all:
-	@make CC=$(CC) DEBUG=$(DEBUG) -C src
+	@make CC=$(CC) \
+		XFLAGS="$(XFLAGS)" \
+		XLIBS="$(XLIBS)" \
+		DEBUG="$(DEBUG)" -C src
 
-.PHONY: clean distclean install lmemtest bmemtest test
+.PHONY: clean distclean install memtest test help
 
 distclean: clean
 	rm -f Makefile
 
 clean:
 	@make -C src $@
-	rm -f valgrind-*.log
+	rm -f valgrind-*
 	rm -f vgcore.*
 	rm -f *.core
 	rm -f ktrace.out
 
 install:
 	@make	CC=$(CC) \
-		DEBUG=$(DEBUG) \
-		PREFIX=$(PREFIX) \
-		MANPREFIX=$(MANPREFIX) \
+		XFLAGS="$(XFLAGS)" \
+		XLIBS="$(XLIBS)" \
+		DEBUG="$(DEBUG)" \
+		PREFIX="$(PREFIX)" \
+		MANPREFIX="$(MANPREFIX)" \
 		-C src $@
 
 memtest: clean
-	@make CC=$(CC) DEBUG="-g -D_UXMPP_DEBUG=1" -C src
+	@make CC=$(CC) XFLAGS="$(XFLAGS)" XLIBS="$(XLIBS)" \
+		DEBUG="-g -D_UXMPP_DEBUG=1" -C src
 	MALLOC_OPTIONS=DCFGVS ktrace -tu src/uxmpp \
 		-t sinelabs@conference.xmpp.sinelabs.ca \
-		-zmn abott bot
-	kdump -u malloc -f ./ktrace.out
+		-f ${HOME}/xmpp \
+		-zmdn abott bot
+#	kdump -u malloc -f ./ktrace.out
 
 test:
-	@make CC=$(CC) DEBUG="-g -D_UXMPP_DEBUG=1" -C src $@
+	@make CC=$(CC) XFLAGS="$(XFLAGS)" XLIBS="$(XLIBS)" \
+		DEBUG="-g -D_UXMPP_DEBUG=1" -C src $@
 	MALLOC_OPTIONS=DCFGVS ktrace -tu src/test
 # 	kdump -u malloc -f ./ktrace.out
+
+help:
+	@echo "UXMPP BUILD HELP"
+	@echo
+	@echo "make memtest         Build, and run in debug mode using"
+	@echo "                     valgrind on linux, or ktrace on OpenBSD."
+	@echo "make test            Run basic tests."
+	@echo "make clean           Clean object, build, and temporary files."
+	@echo "make distclean       As with make clean, but additionally."
+	@echo "                     remove any files created by configure."

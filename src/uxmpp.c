@@ -274,9 +274,7 @@ int  jid_get_local(char out[REGSTR_MAX], const char *jid)
 int 
 parse_arg_str(char *buf, int n, ...)
 {
-
 	/* TODO: Handle quoted/escaped arguments */
-
 	va_list ap;
 	va_start(ap, n);
 

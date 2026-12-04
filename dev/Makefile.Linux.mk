@@ -12,16 +12,20 @@
 # ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
 # OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
-CC=gcc
-
+# User configuration
 PREFIX?=/usr
 MANPREFIX?=/usr/share/man
-P_FORTUNE?=/usr/bin/fortune
+
+# ------------------------------------------------------------------------
+# UXMPP_CONFIGURE
 
 all:
-	@make CC=$(CC) DEBUG=$(DEBUG) -C src
+	@make CC=$(CC) \
+		XFLAGS="$(XFLAGS)" \
+		XLIBS="$(XLIBS)" \
+		DEBUG="$(DEBUG)" -C src
 
-.PHONY: clean distclean install memtest test
+.PHONY: clean distclean install memtest test help
 
 distclean: clean
 	rm -f Makefile
@@ -35,13 +39,16 @@ clean:
 
 install:
 	@make	CC=$(CC) \
-		DEBUG=$(DEBUG) \
-		PREFIX=$(PREFIX) \
-		MANPREFIX=$(MANPREFIX) \
+		XFLAGS="$(XFLAGS)" \
+		XLIBS="$(XLIBS)" \
+		DEBUG="$(DEBUG)" \
+		PREFIX="$(PREFIX)" \
+		MANPREFIX="$(MANPREFIX)" \
 		-C src $@
 
 memtest: clean
-	@make CC=$(CC) DEBUG="-g -D_UXMPP_DEBUG=1" -C src
+	@make CC=$(CC) XFLAGS="$(XFLAGS)" XLIBS="$(XLIBS)" \
+		DEBUG="-g -D_UXMPP_DEBUG=1" -C src
 	valgrind --show-leak-kinds=all \
 		--leak-check=full \
 		--track-origins=yes \
@@ -52,5 +59,16 @@ memtest: clean
 		-mdn abott bot
 
 test:
-	@make CC=$(CC) DEBUG="-g -D_UXMPP_DEBUG=1" -C src $@
+	@make CC=$(CC) XFLAGS="$(XFLAGS)" XLIBS="$(XLIBS)" \
+		DEBUG="-g -D_UXMPP_DEBUG=1" -C src $@
 	@src/test
+
+help:
+	@echo "UXMPP BUILD HELP"
+	@echo
+	@echo "make memtest         Build, and run in debug mode using"
+	@echo "                     valgrind on linux, or ktrace on OpenBSD."
+	@echo "make test            Run basic tests."
+	@echo "make clean           Clean object, build, and temporary files."
+	@echo "make distclean       As with make clean, but additionally."
+	@echo "                     remove any files created by configure."

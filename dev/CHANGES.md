@@ -1,5 +1,26 @@
 # UXMPP Changes
 
+Version 0.1.9
+
+- Cleanup bot shutdown: remove the `xmpp_handler_add` from `spawn_bot`,
+  when `stop_bot` is called the corresponding `bot_ctx_t` pointer
+  are `free`'d immediately after sending and unavailable-presence stanza;
+  handlers defined using it will exhibit undefined behaviour. Additionally
+  if stop_bot is called on the seed bot, `xmpp_handler_delete` will be
+  called for `cb_presence`, just prior to sending it's corresponding
+  unavailability.
+- Use an actual id instead of the JID when sending the unavailable
+  presence.
+- Add an id handler to facilitate graceful /part of spawned bots.
+- Move `CHANGES.md` to `dev(elopment)/`
+- I've decided to switch back... Again with the function body open bracket
+  below the definition line (style-only change).
+- Add pkg-config as a build requirement.
+- Lean in to the configure script, update it to actually configure the
+  project across platforms.
+
+---
+
 Version 0.1.8
 
 - Instead of defining the XEP-0115 version string at build, compute it at
@@ -11,21 +32,22 @@ Version 0.1.8
 Version 0.1.7
 
 - Add support to automatically authorize presence subscriptions.
-- Move the top-level Makefile to Makefile.src, add TL Makefile to
-  gitignore, and have configure copy it into place.
-- Move most utility definitions/functions from util.h/c to uxmpp.h/c.
-  util.o should be reserved for system items not directly related to xmpp.
-- Tidy bot.c some more.
+- Move the top-level `Makefile` to `dev/Makefile.<os_name>.mk`, TL
+  `Makefile` to `.gitignore`, and have configure copy it into place.
+- Move most utility definitions/functions from `util.h`/`c` to
+  `uxmpp.h`/`c`. `util.o` should be reserved for system items not directly
+  related to XMPP.
+- Tidy `bot.c` some more.
 
 ---
 
 Version 0.1.6
 
 - Harden input/output handling.  For now, strip non-printable ASCII.
-- Update get_fortune to filter_ascii_inplace the resulting output.
-- Filter all input to bot/cmd processing using filter_ascii_inplace
-- Add unblock_fifo function to be called during bot shutdown (if FIFOs are
-  being read by the applicable threads), to give the program time to
+- Update get_fortune to `filter_ascii_inplace` the resulting output.
+- Filter all input to bot/cmd processing using `filter_ascii_inplace`
+- Add `unblock_fifo` function to be called during bot shutdown (if FIFOs
+  are being read by the applicable threads), to give the program time to
   cleanup & free the applicable memory.
 
 ---
@@ -194,3 +216,12 @@ Version 0.0.2
 Version 0.0.1 - Initial Commit
 
 - Frame in project, and implement a basic disco request
+
+---
+
+## Misc NOTES
+```c
+// #pragma GCC diagnostic push
+// #pragma GCC diagnostic ignored "-Wformat-truncation"
+// #pragma GCC diagnostic pop
+```

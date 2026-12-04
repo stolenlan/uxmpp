@@ -29,7 +29,6 @@
 #include "util.h"
 #include "uxmpp.h"
 #include "xep-0115.h"
-// #include "xep-0115-ver.h"
 #include "game.h"
 #include "disco.h"
 #include "sendraw.h"
@@ -61,7 +60,8 @@ static void * th_watch_cmd_fifo(void *userdata);
 static int
 send_muc_message(xmpp_conn_t *const conn,
 	const char *text,
-	void *const userdata) {
+	void *const userdata)
+{
 	bot_ctx_t *bctx = userdata;
 	xmpp_ctx_t *ctx = xmpp_conn_get_context(conn);
 	xmpp_stanza_t *msg = xmpp_message_new(ctx,
@@ -75,7 +75,8 @@ send_muc_message(xmpp_conn_t *const conn,
 }
 
 static disco_ctx_t *
-disco_init(bot_ctx_t *bctx, const char *host) {
+disco_init(bot_ctx_t *bctx, const char *host)
+{
 	char *p;
 
 	disco_ctx_t *dctx = malloc(sizeof(disco_ctx_t));
@@ -107,14 +108,16 @@ disco_init(bot_ctx_t *bctx, const char *host) {
 }
 
 static void
-disco_ctx_free(disco_ctx_t *dctx) {
+disco_ctx_free(disco_ctx_t *dctx)
+{
 	free(dctx->result);
 	free(dctx);
 }
 
 static int
 bot_disco_reply(xmpp_conn_t * const conn,
-	xmpp_stanza_t *const stanza, void *const userdata) {
+	xmpp_stanza_t *const stanza, void *const userdata)
+{
 
 	disco_ctx_t *dctx = userdata;
 	xmpp_ctx_t *ctx = xmpp_conn_get_context(conn);
@@ -159,7 +162,8 @@ bot_disco_reply(xmpp_conn_t * const conn,
 static int
 send_direct_message(const char *to_jid,
 	const char *text,
-	void *const userdata) {
+	void *const userdata)
+{
 
 	bot_ctx_t *bctx = userdata;
 	xmpp_ctx_t *ctx = bctx->ctx;
@@ -174,7 +178,8 @@ send_direct_message(const char *to_jid,
 }
 
 static void *
-th_watch_fifo(void *userdata) {
+th_watch_fifo(void *userdata)
+{
 	bot_ctx_t *bctx = userdata;
 
 	if (bctx->quit || !strlen(bctx->in_fifo))
@@ -182,8 +187,7 @@ th_watch_fifo(void *userdata) {
 
 	int fd = open(bctx->in_fifo, O_RDONLY, 0);
 	if (fd == -1) {
-		if (f_debug)
-			fprintf(stderr, "Unable to open: %s\n", bctx->in_fifo);
+		dbgout("Unable to open: %s\n", bctx->in_fifo);
 		return NULL;
 	}
 
@@ -191,9 +195,6 @@ th_watch_fifo(void *userdata) {
 	memset(buf, '\0', 4096);
 	ssize_t buf_br;
 	if( (buf_br = read(fd, buf, 4095)) > 0) {
-		if (f_debug)
-			fprintf(stderr,"RX: %s\n",bctx->in_fifo);
-
 		if (bctx->quit)
 			dbgout("FIFO: %s: %s\n", bctx->in_fifo, buf);
 		else
@@ -214,7 +215,8 @@ th_watch_fifo(void *userdata) {
 }
 
 static void *
-th_watch_cmd_fifo(void *userdata) {
+th_watch_cmd_fifo(void *userdata)
+{
 	bot_ctx_t *bctx = userdata;
 
 	if (bctx->quit || !strlen(bctx->cmd_fifo))
@@ -240,6 +242,7 @@ th_watch_cmd_fifo(void *userdata) {
 				for (char *p = buf; *p; p++)
 					if (*p == '\n')
 						*p = '\0';
+				dbgout("FIFO botcmd: %s\n", buf);
 				cb_message_grpchat_botcmd(bctx, buf);
 			}
 		}
@@ -261,7 +264,8 @@ th_watch_cmd_fifo(void *userdata) {
 static int
 cb_heartbeat_rx_ping(xmpp_conn_t *const conn,
                      xmpp_stanza_t *const stanza,
-                     void *const userdata) {
+                     void *const userdata)
+{
 	(void)conn;
 	bot_ctx_t *bctx = (bot_ctx_t *)userdata;
 
@@ -278,7 +282,8 @@ cb_heartbeat_rx_ping(xmpp_conn_t *const conn,
 }
 
 static int
-cb_heartbeat(xmpp_conn_t *const conn, void *userdata) {
+cb_heartbeat(xmpp_conn_t *const conn, void *userdata)
+{
 	(void)conn;
 	bot_ctx_t *bctx = (bot_ctx_t *)userdata;
 	xmpp_ctx_t *ctx = bctx->ctx;
@@ -308,7 +313,8 @@ cb_heartbeat(xmpp_conn_t *const conn, void *userdata) {
 }
 
 static char *
-cb_iq_time(void) {
+cb_iq_time(void)
+{
 	char *xmpp_time = malloc(1024);
 	if (!xmpp_time)
 		return NULL;
@@ -347,7 +353,8 @@ cb_iq_time(void) {
 }
 
 static int
-cb_iq_version(xmpp_conn_t *conn, xmpp_stanza_t *stanza, void *userdata) {
+cb_iq_version(xmpp_conn_t *conn, xmpp_stanza_t *stanza, void *userdata)
+{
 	/*  Version id handler */
  	char outbuf[2048], verbuf[256];
 
@@ -388,7 +395,8 @@ cb_iq_version(xmpp_conn_t *conn, xmpp_stanza_t *stanza, void *userdata) {
 static int
 cb_iq(xmpp_conn_t *const conn,
       xmpp_stanza_t *const stanza, 
-      void *const userdata) {
+      void *const userdata)
+{
 	char *buf = NULL;
 	const int bufsz = 4096;
 
@@ -451,8 +459,8 @@ cb_iq(xmpp_conn_t *const conn,
 		}
 	}
 
-	else if ((query = xmpp_stanza_get_child_by_ns(stanza, "jabber:iq:version"))
-		!= NULL) {
+	else if ((query = xmpp_stanza_get_child_by_ns(stanza,
+		"jabber:iq:version")) != NULL) {
 		/* XEP-0092 Software Version */
 		snprintf(buf, bufsz,
 			"<iq type='result' id='%s' to='%s' from='%s'>"
@@ -540,7 +548,8 @@ cb_iq(xmpp_conn_t *const conn,
 static int
 cb_presence(xmpp_conn_t *const conn,
 	xmpp_stanza_t *const stanza,
-	void *const userdata) {
+	void *const userdata)
+{
 	bot_ctx_t *bctx = (bot_ctx_t *)userdata;
 	xmpp_ctx_t *ctx = bctx->ctx;
 	xmpp_stanza_t *error, *error_text, *presence;
@@ -583,7 +592,8 @@ cb_presence(xmpp_conn_t *const conn,
 static int
 cb_presence_join(xmpp_conn_t *const conn,
 	xmpp_stanza_t *const stanza,
-	void *const userdata) {
+	void *const userdata)
+{
 	bot_ctx_t *bctx = (bot_ctx_t *)userdata;
 	xmpp_stanza_t *x, *status, *error, *error_text;
 	const char *type;
@@ -629,8 +639,30 @@ cb_presence_join(xmpp_conn_t *const conn,
 	return 0;
 }
 
+static int
+cb_presence_part(xmpp_conn_t *const conn,
+	xmpp_stanza_t *const stanza,
+	void *const userdata)
+{
+	const char *type, *from;
+	(void)userdata;
+	(void)conn;
+
+	type = xmpp_stanza_get_type(stanza);
+	from = xmpp_stanza_get_from(stanza);
+
+	/* Are there any other conditions to check here? */
+	if (type && from && strncmp(type, "unavailable", strlen(type)) == 0) {
+		dbgout("LEFT: %s\n", from);
+	}
+
+	return 0;
+}
+
+
 static void
-cb_message_grpchat_botcmd(bot_ctx_t *bctx, const char *cmd) {
+cb_message_grpchat_botcmd(bot_ctx_t *bctx, const char *cmd)
+{
 	xmpp_conn_t *conn = bctx->conn;
 
 	char cmd_buf[BOT_CMD_MAX];
@@ -745,8 +777,8 @@ cb_message_grpchat_botcmd(bot_ctx_t *bctx, const char *cmd) {
 }
 
 static bot_ctx_t *
-select_bot(bot_ctx_t *bctx, const char *from) {
-
+select_bot(bot_ctx_t *bctx, const char *from)
+{
 	const char *from_node = xmpp_jid_node(bctx->ctx, from);
 	const char *from_domain = xmpp_jid_domain(bctx->ctx, from);
 	
@@ -777,7 +809,8 @@ select_bot(bot_ctx_t *bctx, const char *from) {
 }
 
 static void
-cb_message_grpchat(bot_ctx_t *bctx, const char *from, const char *body) {
+cb_message_grpchat(bot_ctx_t *bctx, const char *from, const char *body)
+{
 	char c, buf[4096], keybuf[REGSTR_MAX];
 	xmpp_conn_t *conn = bctx->conn;
 
@@ -843,7 +876,8 @@ cb_message_grpchat(bot_ctx_t *bctx, const char *from, const char *body) {
 }
 
 static void
-cb_message_chat(bot_ctx_t *bctx, const char *from, const char *body) {
+cb_message_chat(bot_ctx_t *bctx, const char *from, const char *body)
+{
 	char buf[256];
 	(void)body;
 	if (bctx->mode == BOT_MODE_DEFAULT) {
@@ -856,7 +890,8 @@ cb_message_chat(bot_ctx_t *bctx, const char *from, const char *body) {
 static int
 cb_message(xmpp_conn_t *const conn,
 	xmpp_stanza_t *const stanza,
-	void *const userdata) {
+	void *const userdata)
+{
 	const char *type, *id,
 		*from = "",
 		*stx  = "\x02",
@@ -928,7 +963,8 @@ cb_message(xmpp_conn_t *const conn,
 static int
 cb_handler(xmpp_conn_t *const conn,
 	xmpp_stanza_t *const stanza,
-	void *const userdata) {
+	void *const userdata)
+{
 	(void)stanza;
 	(void)userdata;
 
@@ -953,7 +989,8 @@ cb_handler(xmpp_conn_t *const conn,
 }
 
 static int
-mk_fifos(bot_ctx_t *bctx) {
+mk_fifos(bot_ctx_t *bctx)
+{
 	char buf[PATH_MAX];
 
 	if (!bctx->fifo_path || !strlen(bctx->fifo_path))
@@ -983,8 +1020,6 @@ mk_fifos(bot_ctx_t *bctx) {
 			return FAIL_FIFO_PATH;
 	}
 
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wformat-truncation"
 	size_t bwa = snprintf(bctx->in_fifo, PATH_MAX, "%s/in-%s",  buf, node);
 	size_t bwb = snprintf(bctx->out_fifo,PATH_MAX, "%s/out-%s", buf, node);
 	size_t bwc = snprintf(bctx->cmd_fifo,PATH_MAX, "%s/%s@%s",
@@ -994,7 +1029,7 @@ mk_fifos(bot_ctx_t *bctx) {
 		fprintf(stderr, "ERROR: invalid output_fifo path(s)\n");
 		return 0;
 	}
-#pragma GCC diagnostic pop
+
 
 	xmpp_free(bctx->ctx, (void *)node);
 	xmpp_free(bctx->ctx, (void *)domain);
@@ -1020,8 +1055,13 @@ mk_fifos(bot_ctx_t *bctx) {
 	return RETURN_SUCCESS;
 }
 
-static void /* AFTER bctx->quit*/
-unblock_fifos(bot_ctx_t *bctx) {
+/**
+ * Run after bctx->quit is set to 1, to allow the corresponding threads to
+ * terminate, for a graceful shutdown.
+ **/
+static void
+unblock_fifos(bot_ctx_t *bctx)
+{
 	int fd = -1;
 	ssize_t bw = 0;
 
@@ -1029,7 +1069,7 @@ unblock_fifos(bot_ctx_t *bctx) {
 	if (!strlen(bctx->in_fifo))
 		return;
 
-	fd = open(bctx->in_fifo, O_WRONLY);
+	fd = open(bctx->in_fifo, O_WRONLY|O_SYNC);
 	if (fd > -1) {
 		bw = write(fd, "__QUIT__", 8);
 		close(fd);
@@ -1038,11 +1078,12 @@ unblock_fifos(bot_ctx_t *bctx) {
 	if (bw != 8)
 		fprintf(stderr, "ERROR writing to FIFO: %s\n", bctx->in_fifo);
 
+
 	if (bctx != bot_p[0] || !strlen(bctx->cmd_fifo))
 		return;
 
 	bw = 0;
-	fd = open(bctx->cmd_fifo, O_WRONLY);
+	fd = open(bctx->cmd_fifo, O_WRONLY|O_SYNC);
 	if (fd > -1) {
 		bw = write(fd, "__QUIT__", 8);
 		close(fd);
@@ -1054,8 +1095,8 @@ unblock_fifos(bot_ctx_t *bctx) {
 }
 
 static int
-del_fifos(bot_ctx_t *bctx) {
-
+del_fifos(bot_ctx_t *bctx)
+{
 	if (strlen(bctx->in_fifo))
 		unlink(bctx->in_fifo);
 	if (strlen(bctx->cmd_fifo) && bctx == bot_p[0])
@@ -1069,7 +1110,8 @@ on_connect(xmpp_conn_t * const conn,
 	xmpp_conn_event_t status,
 	int error,
 	xmpp_stream_error_t *stream_error,
-	void * const userdata) {
+	void * const userdata)
+{
 	char muc_jid_buf[REGSTR_MAX];
 	bot_ctx_t *bctx = userdata;
 	xmpp_ctx_t *ctx = bctx->ctx;
@@ -1164,7 +1206,8 @@ on_connect(xmpp_conn_t * const conn,
 }
 
 bot_ctx_t *
-bot_ctx_new(void) {
+bot_ctx_new(void)
+{
 	/* Iterate over bot_p(ointers) and use the first available NULL */
 	int i;
 	for (i = 0; i < MAX_N_BOTS && bot_p[i]; i++);
@@ -1184,11 +1227,14 @@ bot_ctx_new(void) {
 	bctx->spawn_cfg = malloc(SPAWN_CFG_MAX);
 	memset(bctx->spawn_cfg, '\0', SPAWN_CFG_MAX);
 
+	dbgout("bot_ctx_new: %d\n", i);
+
 	return bctx;
 }
 
 void
-bot_ctx_free(bot_ctx_t *bctx) {
+bot_ctx_free(bot_ctx_t *bctx)
+{
 	int i;
 	/* Search through bot pointers, free then NULL when found */
 	for (i = 0; i < MAX_N_BOTS && bot_p[i]; i++) {
@@ -1199,6 +1245,7 @@ bot_ctx_free(bot_ctx_t *bctx) {
 			free((bot_p[i])->spawn_cfg);
 			free(bot_p[i]);
 			bot_p[i] = NULL;
+			dbgout("bot_ctx_free: %d\n", i);
 		}
 	}
 	(void)bctx;
@@ -1213,7 +1260,8 @@ bot_ctx_free(bot_ctx_t *bctx) {
  * provides the facilities for spawning more bots etc.
  */
 int
-start_bot(bot_ctx_t *bctx) {
+start_bot(bot_ctx_t *bctx)
+{
 
 	if (bctx->jid == NULL || bctx->pass == NULL) {
 		fprintf(stderr, "Invalid or missing credentials.\n");
@@ -1263,7 +1311,8 @@ start_bot(bot_ctx_t *bctx) {
 }
 
 void
-stop_bot(bot_ctx_t *bctx) {
+stop_bot(bot_ctx_t *bctx)
+{
 	char muc_jid_buf[REGSTR_MAX];
 	int i;
 
@@ -1281,29 +1330,41 @@ stop_bot(bot_ctx_t *bctx) {
 	xmpp_ctx_t *ctx = bctx->ctx;
 	xmpp_conn_t *conn = bctx->conn;
 
-	unblock_fifos(bctx);
+	if (bot_p[0] == bctx) {
+		dbgout("UNREGISTER HANDLER: cb_presence\n");
+		xmpp_handler_delete(conn, cb_presence);
+	}
+
+	char *cpid = xmpp_uuid_gen(ctx);
 
 	xmpp_stanza_t *presence = xmpp_presence_new(ctx);
-	xmpp_stanza_set_id(presence, bctx->jid);
+	xmpp_stanza_set_id(presence, cpid);
 	xmpp_stanza_set_type(presence, "unavailable");
 	memset(muc_jid_buf, '\0', REGSTR_MAX);
 	snprintf(muc_jid_buf, REGSTR_MAX, "%s/%s",
 		bctx->muc, bctx->nick);
+
+	/* Use bot_p[0] for the handler pointer, it is the last free'd */
+	xmpp_id_handler_add(conn, cb_presence_part, cpid, bot_p[0]);
 	xmpp_stanza_set_to(presence, muc_jid_buf);
+
 	xmpp_send(conn, presence);
 	xmpp_stanza_release(presence);
 
 	for (i = MAX_N_BOTS-1; i >= 0 && bctx != bot_p[i]; i--);
 
+	unblock_fifos(bctx);
 	if (i > 0) {
 		del_fifos(bctx);
 		bot_ctx_free(bctx);
-		bot_p[i] = NULL;
 	}
+
+	xmpp_free(ctx, cpid);
 }
 
 void
-stop_bots(void) {
+stop_bots(void)
+{
 	for (int i = MAX_N_BOTS-1; i >= 0; i--) {
 		if (!bot_p[i])
 			continue;
@@ -1311,9 +1372,9 @@ stop_bots(void) {
 	}
 }
 
-
 static int
-valid_muc_jid(const char *jid) {
+valid_muc_jid(const char *jid)
+{
 	fprintf(stderr, "valid_muc_jid (%s): ", jid);
 	xmpp_ctx_t *ctx = xmpp_ctx_new(NULL, NULL);
 
@@ -1352,8 +1413,8 @@ valid_muc_jid(const char *jid) {
 }
 
 bot_ctx_t *
-spawn_bot(const char *spawn_cfg) {
-
+spawn_bot(const char *spawn_cfg)
+{
 	char muc_jid_buf[REGSTR_MAX];
 	bot_ctx_t *bot = bot_ctx_new();
 	if (!bot)
@@ -1371,7 +1432,7 @@ spawn_bot(const char *spawn_cfg) {
 	}
 
 	if (valid_muc_jid(bot->muc) != 0) {
-		fprintf(stderr, "Failed to create spawn, invalid JID (muc)\n");
+		fprintf(stderr, "Failed to create spawn, invalid MUC JID\n");
 		bot_ctx_free(bot);
 		return NULL;
 	}
@@ -1421,9 +1482,6 @@ spawn_bot(const char *spawn_cfg) {
 
 	xmpp_id_handler_add(conn, cb_presence_join, cpid, bot);
 
-	/* Add a handler for generic presence stanzas */
-	xmpp_handler_add(conn, cb_presence, NULL, "presence", NULL, bot);
-
 	xmpp_send(conn, presence);
 	xmpp_stanza_release(presence);
 	xmpp_free(ctx, cpid);
@@ -1449,7 +1507,8 @@ spawn_bot(const char *spawn_cfg) {
 	return bot;
 }
 
-void	bot_sighandler(int signal) {
+void	bot_sighandler(int signal)
+{
 	if (signal == SIGPIPE) {
 		fprintf(stderr, "RECEIVED SIGPIPE (%d): ignoring...\n", signal);
 		return;
