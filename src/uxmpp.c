@@ -185,6 +185,7 @@ get_fortune(char *fortune_out, int max)
 	int pid = fork();
 	if(pid == -1) {
 		fprintf(stderr, "Error while forking around\n");
+		perror(NULL);
 		return 0;
 	}
 

@@ -1,5 +1,13 @@
 # UXMPP Changes
 
+Version 0.1.10
+
+- I felt I needed to add support for gnu style arguments for the configure
+  script. So that's what I did.
+- More tweaks to configure/build, time to stop messing with it now...
+
+---
+
 Version 0.1.9
 
 - Cleanup bot shutdown: remove the `xmpp_handler_add` from `spawn_bot`,

@@ -12,39 +12,12 @@
 # ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
 # OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
-# User configuration
+# OS Defaults
 PREFIX?=/usr/local
 MANPREFIX?=/usr/local/man
 
-# ------------------------------------------------------------------------
 # UXMPP_CONFIGURE
-
-all:
-	@make CC=$(CC) \
-		XFLAGS="$(XFLAGS)" \
-		XLIBS="$(XLIBS)" \
-		DEBUG="$(DEBUG)" -C src
-
-.PHONY: clean distclean install memtest test help
-
-distclean: clean
-	rm -f Makefile
-
-clean:
-	@make -C src $@
-	rm -f valgrind-*
-	rm -f vgcore.*
-	rm -f *.core
-	rm -f ktrace.out
-
-install:
-	@make	CC=$(CC) \
-		XFLAGS="$(XFLAGS)" \
-		XLIBS="$(XLIBS)" \
-		DEBUG="$(DEBUG)" \
-		PREFIX="$(PREFIX)" \
-		MANPREFIX="$(MANPREFIX)" \
-		-C src $@
+include dev/util.mk
 
 memtest: clean
 	@make CC=$(CC) XFLAGS="$(XFLAGS)" XLIBS="$(XLIBS)" \
@@ -60,13 +33,3 @@ test:
 		DEBUG="-g -D_UXMPP_DEBUG=1" -C src $@
 	MALLOC_OPTIONS=DCFGVS ktrace -tu src/test
 # 	kdump -u malloc -f ./ktrace.out
-
-help:
-	@echo "UXMPP BUILD HELP"
-	@echo
-	@echo "make memtest         Build, and run in debug mode using"
-	@echo "                     valgrind on linux, or ktrace on OpenBSD."
-	@echo "make test            Run basic tests."
-	@echo "make clean           Clean object, build, and temporary files."
-	@echo "make distclean       As with make clean, but additionally."
-	@echo "                     remove any files created by configure."
