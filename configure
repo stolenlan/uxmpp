@@ -29,9 +29,8 @@ OPTIONS:
   -f, --force                 Override perfectly reasonable objections.
   -h, --help                  Show this help.
   -m, --manprefix <path>      Provide path to man install prefix.
-  -p, --prefix <path>         Provide path to install prefix.\n
-SEE ALSO:
-  README.md"
+  -p, --prefix <path>         Provide path to install prefix.
+"
 OSYSTEM=$(uname -s)
 PREFIX=""
 MAKEFILE_CFG=""
@@ -49,6 +48,7 @@ For Example:
 Then edit dev/Makefile.${OSYSTEM}.mk, above the '# UXMPP_CONFIGURE' line,
 PREFIX and MANPREFIX to reflect your system's applicable paths.
 "
+VALID_LIBS=""
 XFLAGS=""
 XLIBS=""
 
@@ -58,6 +58,7 @@ add_xflags() {
 			&& XFLAGS="${XFLAGS} ${1}" \
 			|| XFLAGS="${1}"
 	}
+	return 0
 }
 
 add_xlibs() {
@@ -66,6 +67,7 @@ add_xlibs() {
 			&& XLIBS="${XLIBS} ${1}" \
 			|| XLIBS="${1}"
 	}
+	return 0
 }
 
 add_mcfg() {
@@ -76,6 +78,8 @@ add_mcfg() {
 			MAKEFILE_CFG="${1}"
 		fi
 	fi
+
+	return 0
 }
 
 config_err() {
@@ -85,20 +89,28 @@ config_err() {
 }
 
 check_program() {
-	PGRAM=${1}
+	local PGRAM=${1}
+	local PGRAM_PATH=""
 	printf "%-${COLW}s " "Checking for $(basename ${PGRAM}):"
-	PGRAM_OUTPUT=$(which ${PGRAM} 2> /dev/null) && {
-		echo "$PGRAM_OUTPUT"
+	PGRAM_PATH=$(which ${PGRAM} 2> /dev/null) && {
+		echo "$PGRAM_PATH"
 		return 0
 	}
-	echo "NOT FOUND"
+
+	[ $# -gt 1 ] && echo "$2" || echo "NOT FOUND"
+
 	return 1
 }
 
 check_library() {
+	echo -ne "${VALID_LIBS}" | grep -qE "^${1}$" && {
+		return 0
+	}
+
 	printf "%-${COLW}s " "Checking for ${1}:"
 	${P_PKGCFG} ${1} --exists && {
 		${P_PKGCFG} ${1} --modversion
+		VALID_LIBS="${VALID_LIBS}\n${1}"
 		return 0
 	} || config_err "MISSING ${1}(-devel); ${1} is required."
 	return 1
@@ -109,16 +121,29 @@ create_makefile() {
 		echo "ERROR: MAKEFILE_SRC IS NOT SET"
 		return 1
 	fi
+
 	printf "%-${COLW}s " "Creating Makefile:"
-	TGT_LINE=$(grep -n "^# UXMPP_CONFIGURE$" ${MAKEFILE_SRC} \
-		| grep -oE "^[0-9]+")
+
+	grep -q "^# UXMPP_CONFIGURE$" ${MAKEFILE_SRC} || {
+		cat ${MAKEFILE_SRC} > Makefile &&
+		echo -e "${1}" >> Makefile &&
+		echo "done" &&
+		return 0
+
+		return 1
+	}
+
 	TOTAL_LINES=$(cat ${MAKEFILE_SRC} | wc -l | sed 's/ //g')
+	TGT_LINE=$(grep -n "^# UXMPP_CONFIGURE$" ${MAKEFILE_SRC} \
+		| grep -oE "^[0-9]+") || TGT_LINE=$TOTAL_LINES
+
 	head -n $TGT_LINE ${MAKEFILE_SRC} > Makefile &&
 	echo -e "${1}" >> Makefile &&
 	tail -n $(( $TOTAL_LINES - $TGT_LINE )) ${MAKEFILE_SRC} \
 		>> Makefile &&
-		echo "DONE" &&
+		echo "done" &&
 		return 0
+
 	return 1
 }
 
@@ -134,53 +159,80 @@ print_usage() {
 	echo -e "$_HELP_TEXT"
 }
 
-while [ $# -gt 0 ]; do
-	LOPPAT="^\-\-[a-zA-Z0-9_\-]+\="
-	echo "$1" | grep -qE "$LOPPAT" && {
-		OPT=$(echo "$1" | grep -oE "$LOPPAT" | sed 's/\=$//g')
-		OPTARG=$(echo "$1" | grep -oE "=.*$" | sed 's/^=//g')
-		ARGSHIFT=0
-	} || {
-		OPT="$1"
-		[ $# -gt 1 ] && OPTARG="$2" || OPTARG=""
-		ARGSHIFT=1
-	}
-
-	case "$OPT" in
-		'-c'|'--cc')
-			CC="$OPTARG"
-			[ $ARGSHIFT -eq 1 ] && shift
-		;;
-		'-f'|'--force')
-			FORCE_CFG=1
-		;;
-		'-h'|'--help')
-			print_help
-			exit 0
-		;;
-		'-m'|'--manprefix')
-			MANPREFIX="$OPTARG"
-			[ $ARGSHIFT -eq 1 ] && shift
-		;;
-		'-p'|'--prefix')
-			PREFIX="$OPTARG"
-			[ $ARGSHIFT -eq 1 ] && shift
-		;;
-		*)
-			echo "**Unknown Option**: $OPT"
-			print_usage
+process_arguments() {
+	# Long-Argument (with assignment pattern)
+	local LOPPAT="^\-\-[a-zA-Z0-9_\-]+\="
+	local OPT=
+	local OPTARG=
+	local ARGSHIFT=0
+	while [ $# -gt 0 ]; do
+		echo "$1" | grep -qE "$LOPPAT" && {
+			OPT=$(echo "$1" | grep -oE "$LOPPAT" | sed 's/\=$//g')
+			OPTARG=$(echo "$1" | grep -oE "=.*$" | sed 's/^=//g')
+			ARGSHIFT=0
+		} || {
+			OPT="$1"
+			[ $# -gt 1 ] && OPTARG="$2" || OPTARG=""
+			ARGSHIFT=1
+		}
+		case "$OPT" in
+			# NOTE: ** It's important that every option that
+			# expects an argument calls optshift() to keep things
+			# in sync **
+			'-c'|'--cc')
+				CC="$OPTARG"
+				[ $ARGSHIFT -eq 1 ] && shift
+			;;
+			'-f'|'--force')
+				FORCE_CFG=1
+			;;
+			'-h'|'--help')
+				print_help
+				exit 0
+			;;
+			'-m'|'--manprefix')
+				MANPREFIX="$OPTARG"
+				[ $ARGSHIFT -eq 1 ] && shift
+			;;
+			'-p'|'--prefix')
+				PREFIX="$OPTARG"
+				[ $ARGSHIFT -eq 1 ] && shift
+			;;
+			*)
+				echo "**Unknown Option**: $OPT"
+				print_usage
+				exit 1
+			;;
+		esac
+		[ $# -lt 1 ] && {
+			echo "ERROR: the option: $OPT requires an argument."
 			exit 1
-		;;
-	esac
+		}
+		shift
+	done
+}
 
-	[ $# -lt 1 ] && {
-		echo "ERROR: the option: $OPT requires an argument."
-		exit 1
+require_pkg() {
+	local JSTR=""
+	local XFLAG="$(${P_PKGCFG} "${1}" --cflags)"
+	local XLIB="$(${P_PKGCFG} "${1}" --libs)"
+	check_library "${1}"
+	check_library "${1}" && {
+		[ -n "$XFLAGS" ] && XFLAGS="$XFLAGS $XFLAG" || XFLAGS="$XFLAG"
+		[ -n "$XLIBS" ] && XLIBS="$XLIBS $XLIB" || XLIBS="$XLIB"
+		XFLAGS=$(echo "$XFLAGS" | tr -s ' ' | sed -E 's/ $//g')
+		XLIBS=$(echo "$XLIBS" | tr -s ' ' | sed -E 's/ $//g')
+		return 0
 	}
+	return 1
+}
 
-	shift
-done
 
+# ------------------------------------------------------------------------
+# ========================================================================
+
+
+process_arguments $@
 echo -e "
 Configuring uxmpp
 ---------------------------------------------------------"
@@ -194,16 +246,24 @@ if [ ! -f "${MAKEFILE_SRC}" ]; then
 	exit 1
 fi
 
+cp ${MAKEFILE_SRC} .Makefile-temp &&
+echo "include dev/util.mk" >> .Makefile-temp ||
+config_err "Cannot create Makefile"
+
+# Firstly, the generated Makefile needs util.mk
+add_mcfg "include dev/util.mk"
+
 # PREFIX / MANPREFIX
 [ "${PREFIX}" ] \
 	&& add_mcfg "PREFIX=${PREFIX}" \
-	|| PREFIX=$(make -f $MAKEFILE_SRC print-prefix)
+	|| PREFIX=$(make -f .Makefile-temp print-prefix)
 printf "%-${COLW}s %s\n" "Install Prefix:" "${PREFIX}"
 
 [ "${MANPREFIX}" ] \
 	&& add_mcfg "MANPREFIX=${MANPREFIX}" \
-	|| MANPREFIX=$(make -f $MAKEFILE_SRC print-manprefix)
+	|| MANPREFIX=$(make -f .Makefile-temp print-manprefix)
 printf "%-${COLW}s %s\n" "Man Prefix:" "${MANPREFIX}"
+
 
 # C Compiler
 if [ ! "${CC}" ]; then
@@ -220,32 +280,37 @@ fi
 
 # Package Config
 [ ! "${P_PKGCFG}" ] \
-	&& check_program pkg-config --version && P_PKGCFG=pkg-config
+	&& check_program pkg-config && P_PKGCFG=pkg-config
 [ ! "${P_PKGCFG}" ] \
-	&& check_program pkgcfg --version && P_PKGCFG=pkgcfg
+	&& check_program pkgcfg && P_PKGCFG=pkgcfg
 [ ! "${P_PKGCFG}" ] \
-	&& check_program pkgconfig --version && P_PKGCFG=pkgconfig
+	&& check_program pkgconfig && P_PKGCFG=pkgconfig
 [ ! "$P_PKGCFG" ] \
 	&& config_err \
 	"MISSING pkg-config; Package Config is required."
 
 # Make
-check_program make --version || config_err "MISSING make"
+check_program make || config_err "Make is required"
+check_program install || config_err "install is required"
 
-# libstrophe
-check_library libstrophe
-add_xflags "$(${P_PKGCFG} libstrophe --cflags)"
-add_xlibs "$(${P_PKGCFG} libstrophe --libs)"
+# Valgrind
+check_program ktrace
+if [ $? -eq 0 ]; then
+	add_mcfg "include dev/ktrace.mk"
+else
+	check_program valgrind
+	if [ $? -eq 0 ]; then
+		add_mcfg "include dev/valgrind.mk"
+	fi
+fi
 
-# libcrypto
-check_library libcrypto
-add_xflags "$(${P_PKGCFG} libcrypto --cflags)"
-add_xlibs "$(${P_PKGCFG} libcrypto --libs)"
-
-# fortune
+# Fortune
 [ -f /usr/games/fortune ] \
 	&& check_program /usr/games/fortune \
 	|| check_program fortune
+
+require_pkg libcrypto
+require_pkg libstrophe
 
 # Append applicable detected flags
 add_mcfg "CC=${CC}"
@@ -254,3 +319,4 @@ add_mcfg "XLIBS+=${XLIBS}"
 
 # Finally Generate The Makefile
 create_makefile "${MAKEFILE_CFG}" || config_err "CREATE MAKEFILE: FAILED"
+echo

@@ -3,6 +3,6 @@ uxmpp
 *.core
 ktrace.out
 /Makefile
-src/xep-0115-ver-gen
-src/xep-0115-ver.h
+/.Makefile*
+src/test
 valgrind-*.log

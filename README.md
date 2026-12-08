@@ -43,6 +43,9 @@ flags according to the corresponding pkg-config module. Further build
 customization may be done by editing variables above the
 `# UXMPP_CONFIGURE` line in the applicable `Makefile.xyz.mk`.
 
+See `./configure --help`, and after configuration is done: `make help` for
+additional options.
+
 ### Dependencies
 
 - `clang | GCC`

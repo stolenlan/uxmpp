@@ -1,5 +1,12 @@
 # UXMPP Changes
 
+Version 0.1.11
+
+- Added print-(c/ld)flags to top-level Makefile
+- Still messing with configure/build, maybe I'm done now
+
+---
+
 Version 0.1.10
 
 - I felt I needed to add support for gnu style arguments for the configure
