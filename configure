@@ -164,16 +164,16 @@ process_arguments() {
 	local LOPPAT="^\-\-[a-zA-Z0-9_\-]+\="
 	local OPT=
 	local OPTARG=
-	local ARGSHIFT=0
+	local OSHIFT=0
 	while [ $# -gt 0 ]; do
 		echo "$1" | grep -qE "$LOPPAT" && {
 			OPT=$(echo "$1" | grep -oE "$LOPPAT" | sed 's/\=$//g')
 			OPTARG=$(echo "$1" | grep -oE "=.*$" | sed 's/^=//g')
-			ARGSHIFT=0
+			OSHIFT=0
 		} || {
 			OPT="$1"
 			[ $# -gt 1 ] && OPTARG="$2" || OPTARG=""
-			ARGSHIFT=1
+			OSHIFT=1
 		}
 		case "$OPT" in
 			# NOTE: ** It's important that every option that
@@ -181,7 +181,7 @@ process_arguments() {
 			# in sync **
 			'-c'|'--cc')
 				CC="$OPTARG"
-				[ $ARGSHIFT -eq 1 ] && shift
+				[ $OSHIFT -eq 1 ] && shift
 			;;
 			'-f'|'--force')
 				FORCE_CFG=1
@@ -192,11 +192,11 @@ process_arguments() {
 			;;
 			'-m'|'--manprefix')
 				MANPREFIX="$OPTARG"
-				[ $ARGSHIFT -eq 1 ] && shift
+				[ $OSHIFT -eq 1 ] && shift
 			;;
 			'-p'|'--prefix')
 				PREFIX="$OPTARG"
-				[ $ARGSHIFT -eq 1 ] && shift
+				[ $OSHIFT -eq 1 ] && shift
 			;;
 			*)
 				echo "**Unknown Option**: $OPT"
@@ -246,12 +246,9 @@ if [ ! -f "${MAKEFILE_SRC}" ]; then
 	exit 1
 fi
 
-cp ${MAKEFILE_SRC} .Makefile-temp &&
-echo "include dev/util.mk" >> .Makefile-temp ||
-config_err "Cannot create Makefile"
+cp ${MAKEFILE_SRC} .Makefile-temp || config_err "Cannot create Makefile"
+# echo "include dev/util.mk" >> .Makefile-temp ||
 
-# Firstly, the generated Makefile needs util.mk
-add_mcfg "include dev/util.mk"
 
 # PREFIX / MANPREFIX
 [ "${PREFIX}" ] \
@@ -267,8 +264,8 @@ printf "%-${COLW}s %s\n" "Man Prefix:" "${MANPREFIX}"
 
 # C Compiler
 if [ ! "${CC}" ]; then
-	check_program clang -v && CC=clang || {
-		check_program gcc -v &&
+	check_program clang && CC=clang || {
+		check_program gcc &&
 		CC=gcc || {
 			config_err "MISSING COMPILER"
 			exit 1
@@ -293,29 +290,18 @@ fi
 check_program make || config_err "Make is required"
 check_program install || config_err "install is required"
 
-# Valgrind
-check_program ktrace
-if [ $? -eq 0 ]; then
-	add_mcfg "include dev/ktrace.mk"
-else
-	check_program valgrind
-	if [ $? -eq 0 ]; then
-		add_mcfg "include dev/valgrind.mk"
-	fi
-fi
-
-# Fortune
-[ -f /usr/games/fortune ] \
-	&& check_program /usr/games/fortune \
-	|| check_program fortune
-
 require_pkg libcrypto
 require_pkg libstrophe
 
 # Append applicable detected flags
+add_mcfg "CONFIGURED_OS=${OSYSTEM}"
 add_mcfg "CC=${CC}"
 add_mcfg "XFLAGS+=${XFLAGS}"
 add_mcfg "XLIBS+=${XLIBS}"
+
+# Valgrind / ktrace
+check_program ktrace && add_mcfg "include dev/ktrace.mk"
+check_program valgrind && add_mcfg "include dev/valgrind.mk"
 
 # Finally Generate The Makefile
 create_makefile "${MAKEFILE_CFG}" || config_err "CREATE MAKEFILE: FAILED"

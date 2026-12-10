@@ -1,5 +1,19 @@
 # UXMPP Changes
 
+Version 0.1.12
+
+- I am procrastinating: still fiddling with the configure/build system,
+  time to get back on track...
+- Change the make memtest target to reflect tool availability, now the
+  configure script dynamically adds support for valgrind or ktrace
+  depending on availability.
+- Allow system-dependent Makefiles in dev/Makefile.$(uname -s).mk to
+  define what other files are included instead of ./configure forcing
+  dev/util.mk --> This way bespoke OS's may be supported with an entirely
+  different build system.
+
+---
+
 Version 0.1.11
 
 - Added print-(c/ld)flags to top-level Makefile

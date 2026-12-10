@@ -23,7 +23,7 @@ LDFLAGS+=-lpthread -lcrypto $(XLIBS)
 OBJS=disco.o uxmpp.o bot.o ping.o util.o sendraw.o game.o xep-0115.o
 TGTS=uxmpp
 
-CLEAN=$(TGTS) *.o *.core ktrace.out test
+CLEAN+=$(TGTS) *.o *.core test
 
 all: $(TGTS)
 

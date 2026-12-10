@@ -1,6 +1,12 @@
-.PHONY: memtest
+MEMTEST_CHANNEL?=sinelabs@conference.xmpp.sinelabs.ca
+MAKE_HELP_TEXT+=make valgrind\
+\n  Run uxmpp under valgrind using the bot command connecting to\
+\n  MEMTEST_CHANNEL (default: $(MEMTEST_CHANNEL))
+CLEAN+=valgrind-bot.log vgcore.*
 
-memtest: clean
+.PHONY: valgrind
+
+valgrind: clean
 	# This is still mostly just a joke...
 	# TODO: Real tests.
 	@make CC=$(CC) XFLAGS="$(XFLAGS)" XLIBS="$(XLIBS)" \
@@ -10,6 +16,6 @@ memtest: clean
 		--track-origins=yes \
 		--log-file=valgrind-bot.log \
 		src/uxmpp \
-		-t sinelabs@conference.xmpp.sinelabs.ca \
+		-t $(MEMTEST_CHANNEL) \
 		-f ${HOME}/xmpp \
 		-mdn abott bot
